@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning et sport</title>
+<meta name="claude:search" content="Application de planning pour un apprenti en alternance : planning heure par heure, séances de sport et calendrier de l'année. Un menu à trois barres ouvre les vues ; la page sait d'après la date si c'est une semaine en entreprise, une semaine de cours ou un jour férié. Dans le calendrier, on coche chaque jour ce qui a été fait et on peut télécharger une fiche de suivi en PDF à imprimer. Aussi appelé agenda d'alternance, suivi d'habitudes, carnet de musculation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, quiet, an app used every morning and evening
+   IDEA the steel planning board of a metal workshop, folded into a pocket app
+   PICTURE the day as a list with large hanging times; the month as a grid tinted by week type
+   COLOUR steel band, white ground; entreprise coral, cours green, sport orange, arc blue, magenta, amber, violet
+   TYPE Barlow Condensed for titles and times, Barlow for text
+   LAYOUT slim steel bar with the three-bar menu, then one calm column; a drawer slides in from the left */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1519);--ink:light-dark(#121b21,#e7edf1);--mut:light-dark(#566673,#97a8b4);--line:light-dark(#e2e8ec,#25313a);--band:light-dark(#1f2c35,#0a0f13);--job:light-dark(#62788a,#8aa3b5);--spo:#ff6a1a;--rev:light-dark(#1d64f2,#4d8bff);--ang:light-dark(#d4145a,#ff4f8b);--pro:light-dark(#d99a00,#ffc21a);--mat:light-dark(#7c3aed,#a78bfa);--rep:light-dark(#d3dbe0,#3a4954);--lib:light-dark(#eef2f4,#1a232a);--E:light-dark(#e0533f,#ff7a66);--C:light-dark(#1d9a54,#3ccf7c);--F:light-dark(#8a98a3,#7b8a95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.cd{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+.col{max-width:760px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.k-job,.k-lyc{--c:var(--job)}.k-mat{--c:var(--mat)}.k-spo{--c:var(--spo)}.k-rev{--c:var(--rev)}.k-ang{--c:var(--ang)}.k-pro{--c:var(--pro)}.k-rep{--c:var(--rep)}.k-lib{--c:var(--lib)}
+.z-pec{--c:var(--spo)}.z-dos{--c:var(--rev)}.z-epa{--c:var(--pro)}.z-jam{--c:var(--job)}.z-abs{--c:var(--ang)}.z-bra{--c:var(--mat)}
+.t-E{--t:var(--E)}.t-C{--t:var(--C)}.t-F{--t:var(--F)}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--rev);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:14px 0 18px}
+.bar{display:flex;align-items:center;gap:14px}
+.burger{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);cursor:pointer;display:grid;place-content:center;gap:5px;padding:0}
+.burger span{display:block;width:20px;height:2px;border-radius:2px;background:#fff}
+.vt{font-size:30px;line-height:1;margin:0;flex:1}
+.todayb{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.wk{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-top:16px}
+.nav{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:22px;cursor:pointer}
+.nav:disabled{opacity:.3;cursor:default}
+.wl{text-align:center}
+.wl b{display:block;font-size:17px}
+.wl span{font-size:14px;color:#b8c6cf}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.days button{min-height:52px;border:1px solid rgba(255,255,255,.2);background:none;color:#dfe7ec;border-radius:10px;cursor:pointer;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;position:relative;padding:4px 0 8px}
+.days button small{font-weight:500;font-size:13px;opacity:.8}
+.days button::after{content:"";position:absolute;left:30%;right:30%;bottom:5px;height:3px;border-radius:2px;background:var(--t)}
+.days button[aria-pressed=true]{background:#fff;color:#121b21;border-color:#fff}
+.days button.td{border-color:#fff}
+.drw{position:fixed;inset:0;z-index:20;pointer-events:none}
+.drw .sh{position:absolute;inset:0;background:rgba(5,10,14,.5);opacity:0;transition:opacity .25s}
+.drw nav{position:absolute;top:0;bottom:0;left:0;width:min(82vw,320px);background:var(--bg);transform:translateX(-102%);transition:transform .28s ease;padding:20px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:4px 0 24px rgba(0,0,0,.2)}
+.drw.open{pointer-events:auto}
+.drw.open .sh{opacity:1}
+.drw.open nav{transform:none}
+.drw h2{font-size:22px;margin:4px 8px 14px;color:var(--mut)}
+.drw nav button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:12px;padding:12px;cursor:pointer}
+.drw nav button b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:26px;line-height:1.1}
+.drw nav button span{font-size:14px;color:var(--mut)}
+.drw nav button[aria-current=page]{background:var(--lib)}
+.drw .ft{margin-top:auto;font-size:13px;color:var(--mut);padding:8px}
+</style>
+<header class="top">
+  <div class="col">
+    <div class="bar">
+      <button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="drw"><span></span><span></span><span></span></button>
+      <h1 class="vt" id="vt">Planning</h1>
+      <button class="todayb" id="todayb" type="button" hidden>Aujourd’hui</button>
+    </div>
+    <div class="wk">
+      <button class="nav" id="prev" type="button" aria-label="Précédent">‹</button>
+      <div class="wl"><b id="wl1"></b><span id="wl2"></span></div>
+      <button class="nav" id="next" type="button" aria-label="Suivant">›</button>
+    </div>
+    <div class="days" id="days" role="group" aria-label="Jour"></div>
+  </div>
+</header>
+<div class="drw" id="drw" aria-hidden="true">
+  <div class="sh" data-close="1"></div>
+  <nav aria-label="Menu">
+    <h2>Menu</h2>
+    <button type="button" data-v="planning"><b>Planning</b><span>Ta journée heure par heure</span></button>
+    <button type="button" data-v="sport"><b>Sport</b><span>La séance du jour</span></button>
+    <button type="button" data-v="calendrier"><b>Calendrier</b><span>L’année, et ce que tu as validé</span></button>
+    <p class="ft">Calendrier d’alternance du 28 septembre 2026 au 30 juillet 2027.</p>
+  </nav>
+</div>
+
+<style>
+main{padding:24px 0 96px}
+h2.dt{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:0}
+.dsub{color:var(--mut);margin:6px 0 18px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.pill::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--t)}
+.list{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:max-content 6px minmax(0,1fr) auto;gap:14px;padding:12px 0;border:0;border-top:1px solid var(--line);align-items:stretch;width:100%;background:none;text-align:left}
+.tm{display:flex;flex-direction:column;align-items:flex-end;min-width:3.6em;font-variant-numeric:tabular-nums}
+.tm b{font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1}
+.tm span{font-size:14px;color:var(--mut);margin-top:4px;white-space:nowrap}
+.sw{border-radius:3px;background:var(--c)}
+.tx b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.tx span{font-size:14px;color:var(--mut)}
+.it.soft .tm b{font-size:19px;color:var(--mut)}
+.it.soft .tx b{font-weight:500;color:var(--mut)}
+.it.soft .sw{background:var(--rep)}
+.it.now{background:color-mix(in srgb,var(--c) 10%,transparent);border-radius:8px}
+button.it{cursor:pointer}
+.go{align-self:center;font-size:22px;color:var(--mut);padding:0 4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+.note{margin:16px 0 0;font-size:14px;color:var(--mut)}
+.empty{padding:28px 0;border-top:1px solid var(--line);color:var(--mut);font-size:17px}
+.back{border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600;font-size:14px;margin-bottom:14px}
+.blk{margin:22px 0 8px}
+.blk>h3{font-size:24px;margin:0 0 2px}
+.blk>p{margin:0 0 8px;color:var(--mut)}
+.blk>ul{margin:6px 0 0;padding-left:20px}
+.ex{display:grid;grid-template-columns:6px minmax(0,1fr) max-content;gap:6px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.ex .sw{grid-row:1/4}
+.ex h4{margin:0;font-size:21px;line-height:1.15}
+.dose{grid-column:3;grid-row:1;text-align:right;font-family:"Barlow Condensed",sans-serif;font-size:21px;white-space:nowrap}
+.cue{grid-column:2/4;margin:0;color:var(--mut);font-size:15px}
+.meta{grid-column:2/4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.zt{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.zt::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.rest{font-size:14px;color:var(--mut);white-space:nowrap}
+.sets{display:flex;gap:8px;margin-left:auto}
+.sets button{width:44px;height:44px;border-radius:50%;border:2px solid var(--c);background:transparent;cursor:pointer;font-weight:600;font-size:15px}
+.sets button.done{background:var(--c);color:#fff}
+.z-epa .sets button.done,.z-pec .sets button.done{color:#121b21}
+.ex.fin h4{color:var(--mut)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600}
+.timer{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;align-items:center;gap:16px;background:var(--band);color:#fff;padding:8px 8px 8px 20px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5;max-width:calc(100% - 32px)}
+.timer.on{display:flex}
+.timer .cd{font-size:30px;font-variant-numeric:tabular-nums}
+.timer button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#121b21;font-weight:600;cursor:pointer}
+@media(max-width:600px){.tm b{font-size:21px}.it{gap:10px}.ex h4{font-size:19px}.dose{font-size:18px}.sets{margin-left:0;width:100%}}
+</style>
+<style>
+.cal{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+.cal .hd{font-size:13px;font-weight:600;color:var(--mut);text-align:center;padding-bottom:2px}
+.cal .wn{font-size:13px;color:var(--mut);align-self:center;padding-right:4px;font-variant-numeric:tabular-nums}
+.cell{min-height:62px;border:0;border-radius:10px;background:color-mix(in srgb,var(--t,var(--lib)) 16%,var(--bg));cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:7px 8px;text-align:left;position:relative}
+.cell b{font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1}
+.cell small{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.cell.ok{background:color-mix(in srgb,var(--t) 38%,var(--bg))}
+.cell.ok small{color:var(--ink);font-weight:600}
+.cell.td{box-shadow:inset 0 0 0 2px var(--ink)}
+.cell.sel{outline:3px solid var(--rev);outline-offset:1px}
+.cell.out{background:none;cursor:default;color:var(--mut)}
+.cell.blank{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;font-size:14px;color:var(--mut)}
+.chk{list-style:none;margin:0;padding:0}
+.chk button{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:56px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;padding:8px 0}
+.box{width:30px;height:30px;border-radius:8px;border:2px solid var(--c);display:grid;place-items:center}
+.box svg{width:18px;height:18px;opacity:0}
+.chk [aria-checked=true] .box{background:var(--c)}
+.chk [aria-checked=true] .box svg{opacity:1}
+.chk [aria-checked=true] .ln{color:var(--mut);text-decoration:line-through}
+.ln{font-size:17px;font-weight:600}
+.at{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.sec{margin-top:30px}
+.sec h3{font-size:24px;margin:0 0 4px}
+.sec p{margin:0 0 12px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.stat{font-size:13px;color:var(--mut);margin-top:10px}
+.link{border:0;background:none;color:var(--rev);font-weight:600;cursor:pointer;padding:10px 0;min-height:44px}
+</style>
+<main>
+  <div class="col">
+    <section id="v-planning"></section>
+    <section id="v-sport" hidden></section>
+    <section id="v-calendrier" hidden></section>
+  </div>
+</main>
+<div class="timer" id="timer" role="status"><span>Repos</span><span class="cd" id="tleft">1:00</span><button type="button" id="tskip">Passer</button></div>
+
+<script>
+{
+const D=['Lundi','Mardi','Mercredi','Jeudi','Vendredi'],DS=['Lun','Mar','Mer','Jeu','Ven'];
+const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const Z={pec:'Pecs',dos:'Dos',epa:'Épaules',bra:'Bras',jam:'Jambes',abs:'Abdos'};
+const T=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const clk=s=>s.replace(':','h').replace(/^0/,'');
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?String(r).padStart(2,'0'):''):r+' min'};
+const AM=(start,ran,dest,tr,caf)=>{let e=T(start);const o=[];const add=(d,k,n,x)=>{o.unshift([hm(e-d),hm(e),k,n,x]);e-=d};
+  add(tr,'lib',dest);add(ran,'mat',ran>10?'Ranger l’appart':'Ranger');add(caf,'rep','Café');add(20,'lib','Douche');add(45,'mat','Réveil et étirements');o[0][4]='Réveil à '+clk(o[0][0]);return o};
+const E5='E5 · Conception d’un ensemble chaudronné',E6='E6 · Organisation et suivi de la réalisation',E4='E4 · Réponse à une affaire';
+const RV='Revoir les cours du BTS',DA='Anglais pendant le repas';
+const JAM=()=>AM('07:45',10,'Trajet vers l’entreprise',15,30),LAM=s=>AM(s,30,'Trajet vers le lycée',30,30);
+const JOBDAY=[...JAM(),['07:45','12:00','job','Entreprise','Matin'],['12:00','13:00','rep','Pause déjeuner'],['13:00','16:00','job','Entreprise','Après-midi'],['16:00','16:30','lib','Retour et goûter'],['16:30','18:00','spo','Sport à la maison'],['18:00','18:30','lib','Douche'],['18:30','19:00','ang','Anglais'],['19:00','20:00','rep','Dîner'],['20:00','21:00','rev','Révisions',RV],['21:00','21:30','pro','Projet'],['21:30','23:00','lib','Temps libre']];
+const W={
+  job:{days:[JOBDAY,JOBDAY,JOBDAY,JOBDAY,[...JAM(),['07:45','12:00','job','Entreprise','Fin à midi'],['12:00','23:00','lib','Après-midi et soirée libres']]],
+    note:'Départ de chez toi à 7h30. Le vendredi, tu finis à midi et l’après-midi reste libre.'},
+  lyc:{days:[
+    [...LAM('08:30'),['08:30','12:30','lyc',E5,'Lycée'],['12:30','13:30','rep','Pause déjeuner'],['13:30','16:30','lyc',E6,'Lycée'],['16:30','17:00','lib','Retour des cours'],['17:00','19:15','spo','Salle de sport'],['19:15','20:15','ang','Dîner + anglais',DA],['20:15','21:15','rev','Révisions',RV],['21:15','21:45','pro','Projet']],
+    [...LAM('08:00'),['08:00','11:00','lyc','Physique-chimie','Lycée'],['11:00','12:30','lyc','Individualisation','Lycée'],['12:30','13:30','rep','Pause déjeuner'],['13:30','17:30','lyc',E4,'Lycée'],['17:30','18:00','lib','Retour des cours'],['18:00','20:15','spo','Salle de sport'],['20:15','21:15','ang','Dîner + anglais',DA],['21:15','22:15','rev','Révisions',RV]],
+    [...LAM('09:00'),['09:00','12:00','lyc',E5,'Lycée'],['12:00','13:00','rep','Pause déjeuner'],['13:00','17:00','lyc',E6,'Lycée'],['17:00','17:30','lib','Retour des cours'],['17:30','19:45','spo','Salle de sport'],['19:45','20:45','ang','Dîner + anglais',DA],['20:45','21:45','rev','Révisions',RV]],
+    [...LAM('08:00'),['08:00','12:00','lyc',E4,'Lycée'],['12:00','13:00','rep','Pause déjeuner'],['13:00','17:30','lyc','Individualisation','Lycée'],['17:30','18:00','lib','Retour des cours'],['18:00','20:15','spo','Salle de sport'],['20:15','21:15','ang','Dîner + anglais',DA],['21:15','22:15','rev','Révisions',RV]],
+    [...LAM('08:00'),['08:00','12:00','lyc',E5,'Lycée'],['12:00','13:00','rep','Retour et déjeuner'],['13:00','15:15','spo','Salle de sport'],['15:15','23:00','lib','Après-midi libre']]],
+    note:'Cours repris de ta semaine 50 (7 au 11 décembre). Le réveil se cale sur ton premier cours.'}
+};
+const PL=['Gainage planche','abs',3,'45 s',30,'Sur les avant-bras, fesses alignées, ventre serré.'];
+const S={
+  mai:{sub:'Semaine entreprise · lundi au jeudi, 16h30 à 18h00 · poids du corps, un tapis',zl:'Séries par séance, la même du lundi au jeudi',
+    cool:'5 min : respiration calme, étirements légers des pecs, du dos et des cuisses.',
+    rules:['Garde 1 à 2 répétitions en réserve : tu enchaînes 4 jours d’affilée, pas d’échec.','Trop facile ? Ajoute 2 répétitions par série, ou descends en 3 secondes.','Un exercice fait mal à une articulation : tu le sautes.'],
+    days:[{t:'Full body, orienté abdos',warm:['2 min de jumping jacks','1 min de rotations des bras et des épaules','15 squats lents','10 pompes sur les genoux','1 min de montées de genoux'],
+    blocks:[
+      ['Haut du corps','Pecs, dos et épaules en alternance : une poussée, un tirage.',[
+        ['Pompes','pec',4,'12 à 15',75,'Corps gainé de la tête aux talons, poitrine jusqu’à frôler le sol. Trop dur : sur les genoux.'],
+        ['Superman','dos',3,'12',45,'Sur le ventre, décolle bras et jambes ensemble, tiens 2 s en haut.'],
+        ['Pompes piquées','epa',4,'8 à 10',75,'Fesses en l’air, corps en V, descends le haut de la tête entre les mains.'],
+        ['Y-T-W au sol','dos',3,'8 de chaque',45,'Sur le ventre, bras en Y, puis en T, puis en W, pouces vers le ciel, omoplates serrées.'],
+        ['Pompes diamant','pec',3,'8 à 12',60,'Mains en losange sous la poitrine, coudes le long du corps.'],
+        ['Back widow','dos',3,'12',45,'Sur le dos, genoux pliés, appuie sur les coudes pour décoller le haut du dos.']]],
+      ['Jambes','Court mais complet.',[
+        ['Squats','jam',3,'20',60,'Pieds largeur d’épaules, cuisses parallèles au sol, dos droit.'],
+        ['Fentes alternées','jam',3,'12 par jambe',60,'Grand pas en avant, genou arrière proche du sol.'],
+        ['Pont fessier','jam',3,'15',45,'Sur le dos, pousse le bassin vers le haut, serre les fessiers 1 s.']]],
+      ['Abdos','Le gros bloc de la séance, repos courts.',[
+        ['Crunchs','abs',4,'20',30,'Décolle les épaules en soufflant, bas du dos collé au tapis.'],
+        ['Relevés de jambes','abs',4,'12 à 15',30,'Mains sous les fesses, jambes tendues jusqu’à la verticale, descente lente.'],
+        ['Gainage planche','abs',4,'45 s',30,'Sur les avant-bras, fesses alignées, ventre serré.'],
+        ['Gainage latéral','abs',3,'30 s par côté',30,'Sur un avant-bras, bassin haut, corps bien droit.'],
+        ['Russian twist','abs',3,'20',30,'Assis, buste penché en arrière, pieds décollés si tu peux, tourne d’un côté puis de l’autre.'],
+        ['Mountain climbers','abs',3,'30 s',30,'En position de pompe, ramène les genoux vers la poitrine, vite, bassin bas.']]]]}]},
+  sal:{sub:'Semaine de cours · une séance différente chaque jour, du lundi au vendredi',zl:'Séries sur la semaine, 5 séances',
+    cool:'5 min : respiration calme, étirements légers des muscles travaillés.',
+    rules:['Un ou deux groupes par jour : sur les gros exercices, garde 1 répétition en réserve.','Quand tu fais le haut de la fourchette sur toutes les séries, ajoute un peu de poids la fois suivante.','Note tes charges après chaque séance pour savoir d’où repartir.','Machine prise : prends un autre exercice pour le même muscle.'],
+    days:[
+    {t:'Pecs, triceps, abdos',warm:['5 min de vélo ou de rameur','1 min de rotations des épaules','2 séries légères de développé couché (15 puis 8 répétitions)'],blocks:[
+      ['Pecs','On commence par le plus lourd.',[
+        ['Développé couché à la barre','pec',4,'8 à 10',120,'Omoplates serrées, pieds au sol, barre au milieu de la poitrine.'],
+        ['Développé incliné aux haltères','pec',4,'10 à 12',90,'Banc à 30°, haltères au niveau du haut des pecs.'],
+        ['Écarté à la poulie vis-à-vis','pec',3,'12 à 15',60,'Bras légèrement fléchis, ramène les mains devant la poitrine et serre 1 s.']]],
+      ['Triceps','',[
+        ['Dips','bra',3,'8 à 12',90,'Buste un peu penché en avant, coudes à 90° en bas. Trop dur : machine à dips assistés.'],
+        ['Extension à la poulie haute, corde','bra',3,'12 à 15',60,'Coudes collés au corps, écarte la corde en bas.'],
+        ['Barre au front','bra',3,'10 à 12',60,'Barre EZ, seuls les avant-bras bougent, coudes vers le plafond.']]],
+      ['Abdos','',[
+        ['Crunch à la poulie','abs',3,'15',45,'À genoux face à la poulie, enroule le buste vers le sol.'],PL]]]},
+    {t:'Dos, biceps',warm:['5 min de rameur','1 min de rotations des épaules et du buste','2 séries légères de tirage vertical'],blocks:[
+      ['Dos','Du plus lourd au plus léger.',[
+        ['Tractions','dos',4,'6 à 10',120,'Prise un peu plus large que les épaules, menton au-dessus de la barre. Trop dur : tirage vertical à la poulie.'],
+        ['Rowing barre buste penché','dos',4,'8 à 10',120,'Dos plat, buste à 45°, tire la barre vers le nombril.'],
+        ['Tirage horizontal à la poulie basse','dos',3,'10 à 12',90,'Buste droit, tire la poignée vers le ventre en serrant les omoplates.'],
+        ['Pull-over à la poulie haute','dos',3,'12 à 15',60,'Bras presque tendus, descends la barre jusqu’aux cuisses.'],
+        ['Extensions lombaires','dos',3,'15',60,'Au banc à lombaires, remonte jusqu’à l’alignement, sans te cambrer.']]],
+      ['Biceps','',[
+        ['Curl à la barre EZ','bra',3,'10 à 12',60,'Coudes fixes le long du corps, sans balancer le buste.'],
+        ['Curl marteau aux haltères','bra',3,'12',60,'Pouces vers le haut, monte en alternant.']]]]},
+    {t:'Jambes',warm:['5 min de vélo','15 squats au poids du corps','10 fentes par jambe','2 séries légères de squat à la barre'],blocks:[
+      ['Cuisses et fessiers','',[
+        ['Squat à la barre','jam',4,'8 à 10',120,'Barre sur les trapèzes, cuisses parallèles au sol, genoux dans l’axe des pieds.'],
+        ['Presse à cuisses','jam',3,'10 à 12',90,'Pieds largeur d’épaules, genoux à 90°, bas du dos collé au dossier.'],
+        ['Fentes marchées aux haltères','jam',3,'10 par jambe',90,'Grand pas, genou arrière proche du sol, buste droit.']]],
+      ['Ischios et mollets','',[
+        ['Soulevé de terre roumain aux haltères','jam',3,'10',90,'Jambes presque tendues, dos plat, haltères le long des jambes.'],
+        ['Leg curl','jam',3,'12',60,'Talons vers les fesses, redescente lente.'],
+        ['Mollets debout à la machine','jam',3,'15',45,'Monte sur la pointe des pieds, tiens 1 s, descends bien le talon.']]]]},
+    {t:'Épaules, abdos',warm:['5 min de rameur','1 min de rotations des épaules','2 séries légères de développé militaire'],blocks:[
+      ['Épaules','Les trois faces : avant, côté, arrière.',[
+        ['Développé militaire assis aux haltères','epa',4,'8 à 10',90,'Dos collé au dossier, pousse au-dessus de la tête sans cambrer.'],
+        ['Développé Arnold','epa',3,'10 à 12',90,'Paumes vers toi en bas, tourne les poignets en poussant vers le haut.'],
+        ['Élévations latérales','epa',4,'12 à 15',60,'Bras légèrement fléchis, monte jusqu’à hauteur d’épaules, sans élan.'],
+        ['Oiseau aux haltères','epa',4,'12 à 15',60,'Buste penché, dos plat, écarte les bras sur les côtés.'],
+        ['Face pull à la poulie','epa',3,'15',60,'Corde à hauteur du visage, tire vers le front en écartant les mains.'],
+        ['Shrugs aux haltères','epa',3,'12 à 15',60,'Hausse les épaules vers les oreilles, tiens 1 s, sans rouler.']]],
+      ['Abdos','',[
+        ['Relevés de jambes suspendu','abs',3,'10 à 12',45,'Suspendu à la barre, monte les genoux sans te balancer. Trop dur : chaise romaine.'],
+        ['Roue abdominale','abs',3,'8 à 12',45,'À genoux, avance la roue dos rond, reviens en contractant les abdos.'],
+        ['Gainage latéral','abs',3,'30 s par côté',30,'Sur un avant-bras, bassin haut, corps bien droit.']]]]},
+    {t:'Pecs, dos',warm:['5 min de rameur','1 min de rotations des épaules','2 séries légères de développé incliné'],blocks:[
+      ['Pecs et dos en alternance','Une poussée, puis un tirage : les pecs récupèrent pendant le dos.',[
+        ['Développé incliné à la barre','pec',4,'8 à 10',90,'Banc à 30°, barre au haut de la poitrine, omoplates serrées.'],
+        ['Tirage vertical prise serrée','dos',4,'10',90,'Poignée triangle, tire vers le haut de la poitrine.'],
+        ['Développé couché aux haltères','pec',3,'10 à 12',90,'Haltères au niveau de la poitrine, rapproche-les en haut.'],
+        ['Rowing à la machine','dos',3,'10 à 12',90,'Poitrine contre l’appui, tire les coudes en arrière, serre les omoplates.'],
+        ['Pompes','pec',3,'max − 2',60,'Pour finir les pecs : arrête 2 répétitions avant l’échec.'],
+        ['Tirage horizontal prise large','dos',3,'12',60,'Coudes écartés, tire vers le bas de la poitrine.']]]]}]}
+};
+const CAL={"2026-09-28":"EEEEE","2026-10-05":"CCCCC","2026-10-12":"CEEEE","2026-10-19":"EEEEE","2026-10-26":"EEEEE","2026-11-02":"CCCCC","2026-11-09":"EEFEE","2026-11-16":"EEEEE","2026-11-23":"CCCCC","2026-11-30":"EEEEE","2026-12-07":"CCCCC","2026-12-14":"EEEEE","2026-12-21":"EEEEF","2026-12-28":"EEEEF","2027-01-04":"CCCCC","2027-01-11":"CCCCC","2027-01-18":"EEEEE","2027-01-25":"EEEEE","2027-02-01":"CCCCC","2027-02-08":"EEEEE","2027-02-15":"CCCCC","2027-02-22":"CCCCC","2027-03-01":"EEEEE","2027-03-08":"EEEEE","2027-03-15":"CCCCC","2027-03-22":"CCCCC","2027-03-29":"FEEEE","2027-04-05":"EEEEE","2027-04-12":"CCCCC","2027-04-19":"CCCCC","2027-04-26":"EEEEE","2027-05-03":"CCCFE","2027-05-10":"CCCCC","2027-05-17":"FEEEE","2027-05-24":"EEEEE","2027-05-31":"CCCCC","2027-06-07":"EEEEE","2027-06-14":"EEEEE","2027-06-21":"CCCCC","2027-06-28":"CCCEE","2027-07-05":"EEEEE","2027-07-12":"EEEEE","2027-07-19":"EEEEE","2027-07-26":"EEEEE"};
+const TN={E:'Semaine entreprise',C:'Semaine de cours',F:'Jour férié'},TS={E:'Entreprise',C:'Cours',F:'Férié'};
+const TK={eti:'Étirements',ran:'Ranger',spo:'Sport',ang:'Anglais',rev:'Révisions',pro:'Projet'},TKC={eti:'mat',ran:'mat',spo:'spo',ang:'ang',rev:'rev',pro:'pro'};
+const pad=n=>String(n).padStart(2,'0');
+const ds=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(x,n)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()+n);
+const dow=x=>(x.getDay()+6)%7;
+const mon=x=>add(x,-dow(x));
+const isoW=x=>{const t=add(x,3-dow(x)),j=new Date(t.getFullYear(),0,4);return 1+Math.round((t-add(j,-dow(j)))/6048e5)};
+const typ=x=>{const s=CAL[ds(mon(x))],i=dow(x);return s&&i<5?s[i]:null};
+const FIRST=pd('2026-09-28'),LAST=pd('2027-07-30');
+const planOf=x=>{const t=typ(x),i=dow(x);return t==='E'?W.job.days[i]:t==='C'?W.lyc.days[i]:null};
+const sessOf=x=>{const t=typ(x),i=dow(x);return t==='E'?(i<4?S.mai.days[0]:null):t==='C'?S.sal.days[i]:null};
+const tasks=x=>{const p=planOf(x),t=typ(x),o=[];if(!p)return o;
+  for(const s of p){let k=null;if(s[2]==='mat')k=s[3].startsWith('Réveil')?'eti':'ran';else if(TKC[s[2]])k=s[2];
+    if(k&&!o.some(e=>e.k===k))o.push({k,at:s[0],l:k==='spo'?(t==='C'?'Salle de sport':'Sport à la maison'):k==='ang'&&t==='C'?'Anglais au dîner':k==='ran'&&t==='C'?'Ranger l’appart':TK[k]})}
+  return o};
+const S0=5*60+30;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const now=new Date(),TODAY=new Date(now.getFullYear(),now.getMonth(),now.getDate()),nowM=now.getHours()*60+now.getMinutes();
+const clampD=x=>x<FIRST?FIRST:x>LAST?LAST:x;
+const startDay=()=>{let x=TODAY;if(dow(x)>4)x=add(mon(x),7);return clampD(x)};
+const VIEWS={planning:'Planning',sport:'Sport',calendrier:'Calendrier'};
+let view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'planning',sel=startDay(),calM=new Date(sel.getFullYear(),sel.getMonth(),1);
+let checks={},sets={},left=0,iv=null,db=null,uid=null,sync='local',dl=null,busy=false,msg='';
+try{checks=JSON.parse(localStorage.getItem('ms-checks')||'{}')||{};sets=JSON.parse(localStorage.getItem('ms-sets')||'{}')||{}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('ms-checks',JSON.stringify(checks));localStorage.setItem('ms-sets',JSON.stringify(sets))}catch(e){}};
+const restTxt=r=>r>=60?(Math.floor(r/60)+' min'+(r%60?' '+r%60:'')):r+' s';
+const mmss=r=>Math.floor(r/60)+':'+String(r%60).padStart(2,'0');
+const est=day=>{let t=15*60;for(const[,,l]of day.blocks)for(const e of l)t+=e[2]*(45+e[4]);const m=Math.round(t/300)*5;return m<60?m+' min':Math.floor(m/60)+'h'+pad(m%60)};
+const dlong=x=>D[dow(x)]+' '+x.getDate()+' '+MO[x.getMonth()];
+const isT=x=>ds(x)===ds(TODAY);
+const pickIn=f=>{if(TODAY.getMonth()===f.getMonth()&&TODAY.getFullYear()===f.getFullYear()&&dow(TODAY)<5&&typ(TODAY))return TODAY;for(let x=f;x.getMonth()===f.getMonth();x=add(x,1))if(dow(x)<5&&typ(x))return x;return clampD(f)};
+
+const renderTop=()=>{
+  $('vt').textContent=VIEWS[view];
+  for(const b of document.querySelectorAll('.drw nav [data-v]'))if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  const cal=view==='calendrier';
+  $('days').hidden=cal;
+  if(cal){
+    $('wl1').textContent=MO[calM.getMonth()].replace(/^./,c=>c.toUpperCase())+' '+calM.getFullYear();
+    $('wl2').textContent='Tes validations du mois';
+    $('prev').disabled=calM<=new Date(2026,8,1);$('next').disabled=calM>=new Date(2027,6,1);
+    $('todayb').hidden=ds(sel)===ds(startDay())&&calM.getMonth()===sel.getMonth();
+  }else{
+    const m=mon(sel),f=add(m,4),ts=[0,1,2,3,4].map(i=>typ(add(m,i))),u=[...new Set(ts.filter(t=>t&&t!=='F'))];
+    $('wl1').textContent='S'+pad(isoW(m))+' · '+(u.length===1?TN[u[0]]:u.length>1?'Cours et entreprise':'Hors calendrier');
+    $('wl2').textContent=(m.getMonth()===f.getMonth()?m.getDate():m.getDate()+' '+MO[m.getMonth()])+' au '+f.getDate()+' '+MO[f.getMonth()];
+    $('prev').disabled=add(m,-7)<mon(FIRST);$('next').disabled=add(m,7)>LAST;
+    $('days').innerHTML=ts.map((t,i)=>{const x=add(m,i);return `<button type="button" class="t-${t||'F'}${isT(x)?' td':''}" data-day="${ds(x)}" aria-pressed="${ds(x)===ds(sel)}" aria-label="${dlong(x)}, ${t?TS[t]:'hors calendrier'}">${DS[i]}<small>${x.getDate()}</small></button>`}).join('');
+    $('todayb').hidden=ds(sel)===ds(startDay());
+  }
+};
+const renderPlanning=()=>{
+  const p=planOf(sel),t=typ(sel),ss=sessOf(sel),el=$('v-planning');
+  let h=`<h2 class="dt">${dlong(sel)}</h2>`;
+  if(!p){el.innerHTML=h+`<p class="dsub"><span class="pill t-F">${t==='F'?'Jour férié':'Hors calendrier'}</span></p><p class="empty">${t==='F'?'Pas d’entreprise ni de cours aujourd’hui : journée libre.':'Ce jour n’est pas dans ton calendrier d’alternance.'}</p>`;return}
+  const work=p.filter(s=>s[2]==='job'||s[2]==='lyc').reduce((a,[x,y])=>a+T(y)-T(x),0);
+  h+=`<p class="dsub"><span class="pill t-${t}">${TN[t]}</span> · réveil ${clk(p[0][0])} · ${t==='E'?'entreprise':'cours'} ${dur(work)}${isT(sel)?' · aujourd’hui':''}</p><ol class="list">`;
+  h+=p.map(([a,b,k,ti,x])=>{
+    const soft=k==='rep'||k==='lib',on=isT(sel)&&nowM>=T(a)&&nowM<T(b),sp=k==='spo'&&ss;
+    const det=[dur(T(b)-T(a)),sp?ss.t:x].filter(Boolean).join(' · ');
+    const inner=`<div class="tm"><b>${clk(a)}</b><span>${clk(b)}</span></div><div class="sw"></div><div class="tx"><b>${ti}${on?'<span class="tag">Maintenant</span>':''}</b><span>${det}</span></div>${sp?'<span class="go" aria-hidden="true">›</span>':''}`;
+    return `<li>${sp?`<button type="button" class="it k-${k}${on?' now':''}" data-v="sport" aria-label="Voir la séance ${ss.t}">${inner}</button>`:`<div class="it k-${k}${soft?' soft':''}${on?' now':''}">${inner}</div>`}</li>`;
+  }).join('')+'</ol>';
+  h+=`<p class="note">${t==='C'?'Cours repris de ta semaine 50. Si ton emploi du temps change, envoie-le-moi.':'Départ de chez toi à 7h30.'}</p>`;
+  el.innerHTML=h;
+};
+const renderSport=()=>{
+  const ss=sessOf(sel),t=typ(sel),key=ds(sel),st=sets[key]||{},el=$('v-sport');
+  const back=`<button type="button" class="back" data-v="planning">‹ Planning du ${D[dow(sel)].toLowerCase()}</button>`;
+  if(!ss){el.innerHTML=back+`<h2 class="dt">${dlong(sel)}</h2><p class="empty">${t==='F'?'Jour férié : pas de séance prévue.':t==='E'?'Pas de séance le vendredi en semaine entreprise.':'Pas de séance ce jour-là.'}</p>`;return}
+  let n=0,ex=0;for(const[,,l]of ss.blocks)for(const e of l){n+=e[2];ex++}
+  const p=t==='E'?S.mai:S.sal;
+  let id=0,h=back+`<h2 class="dt">${ss.t}</h2><p class="dsub">${dlong(sel)} · ${t==='E'?'à la maison':'à la salle'} · ≈ ${est(ss)} · ${n} séries</p>`;
+  h+=`<div class="blk"><h3>Échauffement</h3><p>10 minutes, sans pause.</p><ul>${ss.warm.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  h+=ss.blocks.map(([title,intro,list])=>`<div class="blk"><h3>${title}</h3>${intro?`<p>${intro}</p>`:''}${list.map(([nm,z,ns,reps,rest,cue])=>{
+    const k=id++,dn=st[k]||0;
+    return `<div class="ex z-${z}${dn>=ns?' fin':''}"><span class="sw"></span><h4>${nm}</h4><span class="dose">${ns} × ${reps}</span><p class="cue">${cue}</p><div class="meta"><span class="zt">${Z[z]}</span><span class="rest">Repos ${restTxt(rest)}</span><span class="sets">${Array.from({length:ns},(_,i)=>`<button type="button" class="${i<dn?'done':''}" data-k="${k}" data-i="${i}" data-r="${rest}" aria-label="Série ${i+1} de ${nm}">${i+1}</button>`).join('')}</span></div></div>`;
+  }).join('')}</div>`).join('');
+  h+=`<div class="blk"><h3>Retour au calme</h3><p>${p.cool}</p></div><div class="blk"><h3>Les règles</h3><ul>${p.rules.map(r=>`<li>${r}</li>`).join('')}</ul></div><button type="button" class="btn" data-reset="1">Tout décocher</button>`;
+  el.innerHTML=h;
+};
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const renderCal=()=>{
+  const el=$('v-calendrier'),y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
+  let h='<div class="cal"><span></span>'+DS.map(d=>`<span class="hd">${d}</span>`).join('');
+  for(let w=mon(first);w<=last;w=add(w,7)){
+    let row='',any=false;
+    for(let i=0;i<5;i++){const x=add(w,i);
+      if(x.getMonth()!==m){row+='<span class="cell blank"></span>';continue}
+      any=true;const t=typ(x),tk=tasks(x),c=checks[ds(x)]||{},dn=tk.filter(e=>c[e.k]).length;
+      if(!t){row+=`<span class="cell out"><b>${x.getDate()}</b></span>`;continue}
+      row+=`<button type="button" class="cell t-${t}${tk.length&&dn===tk.length?' ok':''}${isT(x)?' td':''}${ds(x)===ds(sel)?' sel':''}" data-cal="${ds(x)}" aria-label="${dlong(x)}, ${TS[t]}${tk.length?', '+dn+' sur '+tk.length+' fait':''}"><b>${x.getDate()}</b><small>${tk.length?dn+'/'+tk.length:TS[t]}</small></button>`}
+    if(any)h+=`<span class="wn">S${pad(isoW(w))}</span>`+row;
+  }
+  h+='</div><div class="legend"><span class="pill t-E">Entreprise</span><span class="pill t-C">Cours</span><span class="pill t-F">Férié</span></div>';
+  const tk=tasks(sel),c=checks[ds(sel)]||{},t=typ(sel);
+  h+=`<div class="sec"><h3>${dlong(sel)}</h3>`;
+  if(!tk.length)h+=`<p>${t==='F'?'Jour férié : rien à valider.':'Rien à valider ce jour-là.'}</p>`;
+  else h+=`<p><span class="pill t-${t}">${TN[t]}</span> · ${tk.filter(e=>c[e.k]).length} sur ${tk.length} fait</p><ul class="chk">${tk.map(e=>`<li><button type="button" role="checkbox" class="k-${TKC[e.k]}" aria-checked="${!!c[e.k]}" data-tk="${e.k}"><span class="box">${CHECK}</span><span class="ln">${e.l}</span><span class="at">${clk(e.at)}</span></button></li>`).join('')}</ul><button type="button" class="link" data-v="planning">Voir le planning de ce jour ›</button>`;
+  h+=`<p class="stat">${sync==='sync'?'Tes validations sont enregistrées dans ton compte.':sync==='err'?'Une validation n’a pas pu être enregistrée en ligne : elle reste sur cet appareil.':'Tes validations sont enregistrées sur cet appareil.'}</p></div>`;
+  h+=`<div class="sec" ${dl||standalone?'':'hidden'}><h3>Imprimer</h3><p>Une fiche PDF par mois : chaque jour, une case par chose à faire, déjà cochée si tu l’as validée.</p><div class="row"><button type="button" class="btn" data-pdf="m" ${busy?'disabled':''}>PDF de ${MO[m]}</button><button type="button" class="btn" data-pdf="y" ${busy?'disabled':''}>PDF de toute l’année</button></div><p class="stat">${esc(msg)}</p></div>`;
+  el.innerHTML=h;
+};
+const render=()=>{
+  for(const v in VIEWS)$('v-'+v).hidden=v!==view;
+  renderTop();
+  if(view==='planning')renderPlanning();else if(view==='sport')renderSport();else renderCal();
+};
+const go=v=>{view=v;stop();try{if(location.hash!=='#'+v)location.hash=v}catch(e){}if(v==='calendrier')calM=new Date(sel.getFullYear(),sel.getMonth(),1);render();scrollTo(0,0)};
+const drw=o=>{$('drw').classList.toggle('open',o);$('drw').setAttribute('aria-hidden',!o);$('burger').setAttribute('aria-expanded',o);if(o)setTimeout(()=>document.querySelector('.drw nav button').focus(),50);else $('burger').focus()};
+const stop=()=>{clearInterval(iv);iv=null;$('timer').classList.remove('on')};
+const start=r=>{stop();left=r;$('tleft').textContent=mmss(left);$('timer').classList.add('on');iv=setInterval(()=>{left--;if(left<=0){stop();return}$('tleft').textContent=mmss(left)},1000)};
+const chains={};
+const toggle=k=>{const key=ds(sel),c={...(checks[key]||{})};if(c[k])delete c[k];else c[k]=true;checks[key]=c;saveLocal();render();
+  if(db&&uid){const ref=db.doc('data/users/'+uid+'/'+key),body={...c};chains[key]=(chains[key]||Promise.resolve()).then(()=>Object.keys(body).length?ref.set(body):ref.delete()).catch(()=>{sync='err';render()})}};
+
+const PDFT=[['eti','Étirements'],['ran','Ranger'],['spo','Sport'],['ang','Anglais'],['rev','Révisions'],['pro','Projet']];
+const standalone=!window.claude;
+let jsp=null;
+const loadPDF=()=>jsp||(jsp=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>window.jspdf?ok(window.jspdf.jsPDF):ko();s.onerror=()=>{jsp=null;ko()};document.head.appendChild(s)}));
+const pdfMonth=(doc,y,m)=>{
+  const cap=MO[m].replace(/^./,c=>c.toUpperCase());
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(18,27,33);doc.text(cap+' '+y,14,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(86,102,115);doc.text('Suivi quotidien - coche chaque case quand c\'est fait.',14,27);
+  const X=[14,44,72],cw=21,top=36,rh=9;
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(18,27,33);
+  doc.text('Jour',X[0],top);doc.text('Semaine',X[1],top);PDFT.forEach(([,l],i)=>doc.text(l,X[2]+cw*i+cw/2,top,{align:'center'}));
+  let yy=top+3;const last=new Date(y,m+1,0);
+  for(let x=new Date(y,m,1);x<=last;x=add(x,1)){
+    if(dow(x)>4||!typ(x))continue;
+    const t=typ(x),tk=tasks(x),c=checks[ds(x)]||{};
+    if(dow(x)===0&&yy>top+3){doc.setDrawColor(18,27,33);doc.setLineWidth(.5);doc.line(14,yy,196,yy)}
+    const fill=t==='E'?[252,234,231]:t==='C'?[230,245,236]:[238,241,243];
+    doc.setFillColor(...fill);doc.rect(14,yy+.3,182,rh-.6,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(18,27,33);doc.text(DS[dow(x)]+' '+x.getDate(),X[0]+2,yy+6);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('S'+pad(isoW(x))+' '+TS[t],X[1],yy+6);
+    PDFT.forEach(([k],i)=>{const cx=X[2]+cw*i+cw/2,cy=yy+rh/2;
+      if(tk.some(e=>e.k===k)){doc.setDrawColor(18,27,33);doc.setLineWidth(.35);doc.rect(cx-2.6,cy-2.6,5.2,5.2);
+        if(c[k]){doc.setLineWidth(.7);doc.line(cx-1.6,cy,cx-.4,cy+1.4);doc.line(cx-.4,cy+1.4,cx+1.9,cy-1.6)}}
+      else{doc.setDrawColor(170,180,188);doc.setLineWidth(.3);doc.line(cx-1.5,cy,cx+1.5,cy)}});
+    yy+=rh;
+  }
+  doc.setFontSize(9);doc.setTextColor(86,102,115);doc.text('Fond rouge : entreprise   -   fond vert : cours   -   fond gris : férié   -   trait : rien de prévu',14,yy+8);
+};
+const makePDF=async all=>{
+  if((!dl&&!standalone)||busy)return;busy=true;msg='Préparation du PDF…';render();
+  try{const J=await loadPDF(),doc=new J({unit:'mm',format:'a4'});
+    const ms=all?[...Array(11)].map((_,i)=>new Date(2026,8+i,1)):[calM];
+    ms.forEach((x,i)=>{if(i)doc.addPage();pdfMonth(doc,x.getFullYear(),x.getMonth())});
+    const name=all?'Suivi 2026-2027.pdf':'Suivi '+MO[calM.getMonth()].normalize('NFD').replace(/[̀-ͯ]/g,'')+' '+calM.getFullYear()+'.pdf';
+    if(dl)await dl.save({filename:name,data:doc.output('arraybuffer')});else doc.save(name);msg='PDF enregistré : ouvre-le pour l’imprimer.'}
+  catch(e){const c=e&&e.code;msg=c==='declined'?'Téléchargement annulé.':c==='host_unavailable'?'Cette app ne peut pas enregistrer de fichier : ouvre la page dans un navigateur.':c==='rate_limited'?'Une demande est déjà ouverte, réessaie dans un instant.':'Le PDF n’a pas pu être créé. Réessaie.'}
+  busy=false;render();
+};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-close]');if(!b)return;
+  if(b.dataset.close){drw(false);return}
+  if(b.id==='burger'){drw(true);return}
+  if(b.dataset.v){if(b.closest('.drw'))drw(false);go(b.dataset.v);return}
+  if(b.id==='todayb'){sel=startDay();calM=new Date(sel.getFullYear(),sel.getMonth(),1);stop();render();return}
+  if(b.id==='prev'||b.id==='next'){const s=b.id==='next'?1:-1;stop();
+    if(view==='calendrier'){calM=new Date(calM.getFullYear(),calM.getMonth()+s,1);sel=pickIn(calM)}else sel=clampD(add(sel,7*s));render();return}
+  if(b.dataset.day){sel=pd(b.dataset.day);stop();render();return}
+  if(b.dataset.cal){sel=pd(b.dataset.cal);render();return}
+  if(b.dataset.tk){toggle(b.dataset.tk);return}
+  if(b.dataset.pdf){makePDF(b.dataset.pdf==='y');return}
+  if(b.dataset.reset){delete sets[ds(sel)];stop();saveLocal();render();return}
+  if(b.dataset.k){const key=ds(sel),st=sets[key]=sets[key]||{},k=b.dataset.k,i=+b.dataset.i,was=st[k]||0;st[k]=i<was?i:i+1;saveLocal();render();if(st[k]>was)start(+b.dataset.r);else stop()}
+});
+$('tskip').addEventListener('click',stop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('drw').classList.contains('open'))drw(false)});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==view){view=v;render()}});
+render();
+
+(async()=>{const C=window.claude;if(!C||!C.use)return;
+  C.use('downloads').then(d=>{if(d){dl=d;if(view==='calendrier')render()}}).catch(()=>{});
+  try{const [d,u]=await Promise.all([C.use('db'),C.use('user')]);const id=u?await u.id():null;if(!d||!id)return;
+    db=d;uid=id;
+    d.collection('data/users/'+id).onSnapshot(snap=>{
+      if(snap.metadata.fromCache&&snap.empty)return;
+      const mm={};for(const x of snap.docs)if(/^\d{4}-\d\d-\d\d$/.test(x.id)&&x.exists)mm[x.id]={...x.data()};
+      checks=mm;if(!snap.metadata.fromCache)sync='sync';saveLocal();render()},()=>{sync='local';db=null;render()});
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
