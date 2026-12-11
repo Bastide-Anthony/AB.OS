@@ -296,7 +296,12 @@ label.btn{display:inline-flex;align-items:center}
 .vbody img{display:block;max-width:100%;margin:0 auto;border-radius:6px}
 body.vwo{overflow:hidden}
 .stat.gdw{font-size:12px;margin-top:4px}
-#modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.mb .sh-t{color:var(--ink);font-weight:600;margin:18px 0 4px}
+.mb .sh-t:first-of-type{margin-top:4px}
+.mb .shl{font:inherit;font-size:13px;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);margin:0 0 10px}
+.btn.wide{width:100%}
+@media(max-width:600px){.vbar{flex-wrap:wrap}.vbar b{flex-basis:100%}}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .mb{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;width:min(100%,440px);max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .mb h3{font-size:19px;font-weight:600;margin:0 0 12px;overflow-wrap:anywhere;letter-spacing:-.01em}
 .mb p{color:var(--mut);margin:0 0 12px}
@@ -923,7 +928,7 @@ const renderViewer=()=>{const el=$('viewer');
   if(!vw){el.hidden=true;el.innerHTML='';document.body.classList.remove('vwo');return}
   el.hidden=false;document.body.classList.add('vwo');
   const body=vw.err?`<p class="merr">${esc(vw.err)}</p>`:!vw.url?'<p class="empty">Chargement…</p>':vw.kind==='img'?`<img src="${vw.url}" alt="${esc(vw.f.name)}">`:vw.kind==='pdf'?`<div id="vpages"><p class="empty">${esc(vw.note||'Préparation des pages…')}</p></div>`:'<p class="empty">Pas d’aperçu pour ce type de fichier. Appuie sur Télécharger pour l’ouvrir.</p>';
-  el.innerHTML=`<div class="vbar"><b>${esc(vw.f.name)}</b>${vw.url?`<a class="btn" href="${vw.url}" download="${esc(vw.f.name)}">Télécharger</a>`:''}<button type="button" class="btn" data-vclose="1">Fermer</button></div><div class="vbody">${body}</div>`};
+  el.innerHTML=`<div class="vbar"><b>${esc(vw.f.name)}</b>${vw.url?`<button type="button" class="btn" data-vshare="1">Partager</button><a class="btn" href="${vw.url}" download="${esc(vw.f.name)}">Télécharger</a>`:''}<button type="button" class="btn" data-vclose="1">Fermer</button></div><div class="vbody">${body}</div>`};
 const drawPdf=async(blob,my)=>{
   if(!window.pdfjsLib){await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
@@ -936,10 +941,39 @@ const drawPdf=async(blob,my)=>{
   if(doc.numPages>N)box.insertAdjacentHTML('beforeend','<p class="empty">Aperçu limité aux 80 premières pages. Télécharge le fichier pour tout voir.</p>')};
 const openViewer=async f=>{const my={f,url:null,kind:'',err:''};vw=my;renderViewer();
   try{const blob=await(await gFetch(`${GD}/files/${gdId(f)}?alt=media`)).blob();if(vw!==my)return;
-    my.url=URL.createObjectURL(blob);const t=f.type||blob.type||'';
+    my.blob=blob;my.url=URL.createObjectURL(blob);const t=f.type||blob.type||'';
     my.kind=/pdf/i.test(t)||/\.pdf$/i.test(f.name)?'pdf':/^image\//i.test(t)?'img':'other';renderViewer();
     if(my.kind==='pdf')try{await drawPdf(blob,my)}catch(e){if(vw===my){my.note='Aperçu impossible ici. Appuie sur Télécharger pour ouvrir le fichier.';renderViewer()}}
   }catch(e){if(vw===my){my.err=frErr(e);renderViewer()}}};
+// ---- Télécharger et partager un fichier ----
+const getBlob=async f=>{if(isGd(f))return(await gFetch(`${GD}/files/${gdId(f)}?alt=media`)).blob();
+  const {data,error}=await sb.storage.from('docs').download(f.path);if(error)throw error;return data};
+const fileOf=(f,b)=>new File([b],f.name,{type:f.type||b.type||'application/octet-stream'});
+const saveBlob=(b,name)=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3)};
+const gLink=f=>`https://drive.google.com/file/d/${gdId(f)}/view?usp=sharing`;
+const doDownload=async(it,blob)=>{const m=modal;try{const b=blob||await getBlob(it);saveBlob(b,it.name);if(modal===m&&m&&m.k==='dl')closeModal()}catch(e){if(modal===m&&m){m.err=frErr(e);renderModal()}}};
+const openShare=(it,blob)=>{const m={k:'share',it,blob:blob||null,err:'',link:null,perm:null,lbusy:false,lerr:'',copied:false};openModal(m);
+  if(!m.blob)getBlob(it).then(b=>{m.blob=b;if(modal===m)renderModal()}).catch(e=>{m.err=frErr(e);if(modal===m)renderModal()});
+  if(isGd(it))gFetch(`${GD}/files/${gdId(it)}?fields=permissions(id,type)`).then(r=>r.json()).then(j=>{const p=(j.permissions||[]).find(x=>x.type==='anyone');if(p&&!m.link){m.perm=p.id;m.link=gLink(it)}if(modal===m)renderModal()}).catch(()=>{})};
+const shareHTML=m=>{const it=m.it,gdf=isGd(it),f=m.blob?fileOf(it,m.blob):null;let canF=false;try{canF=!!(f&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
+  let h=`<h3>Partager « ${esc(it.name)} »</h3><p class="sh-t">Envoyer le fichier</p>`;
+  h+=m.err?`<p class="merr">${esc(m.err)}</p>`:!m.blob?'<p>Préparation du fichier…</p>':canF?'<p>Par message, mail, WhatsApp… Le fichier part directement, sans lien.</p><button type="button" class="btn pri wide" data-sh="file">Envoyer le fichier</button>':'<p>Ce navigateur ne peut pas envoyer un fichier directement. Utilise un lien, ou télécharge-le.</p>';
+  h+='<p class="sh-t">Lien de partage</p>';
+  h+=m.link?`<p>${gdf?'Toute personne qui a ce lien peut voir et télécharger le fichier.':'Ce lien marche pendant 7 jours.'}</p><input class="shl" type="text" readonly value="${esc(m.link)}" aria-label="Lien de partage"><div class="row">${navigator.share?'<button type="button" class="btn" data-sh="sendlink">Envoyer le lien</button>':''}<button type="button" class="btn" data-sh="copy">${m.copied?'Copié ✓':'Copier'}</button>${gdf&&m.perm?'<button type="button" class="btn dan" data-sh="stop">Arrêter le partage</button>':''}</div>`
+    :`<p>Crée un lien à envoyer à quelqu’un.${gdf?' Toute personne qui a le lien pourra voir le fichier.':' Il marchera 7 jours.'}</p><button type="button" class="btn" data-sh="link"${m.lbusy?' disabled':''}>${m.lbusy?'Création…':'Créer un lien'}</button>`;
+  if(m.lerr)h+=`<p class="merr">${esc(m.lerr)}</p>`;
+  return h+'<div class="row end"><button type="button" class="btn" data-m="cancel">Fermer</button></div>'};
+const shareAct=async a=>{const m=modal;if(!m||m.k!=='share')return;const it=m.it;
+  if(a==='file'){try{await navigator.share({files:[fileOf(it,m.blob)],title:it.name})}catch(e){if(e&&e.name!=='AbortError'){m.err='Envoi impossible : '+(e.message||e);renderModal()}}return}
+  if(a==='link'){m.lbusy=true;m.lerr='';renderModal();
+    try{if(isGd(it)){const p=await(await gFetch(`${GD}/files/${gdId(it)}/permissions?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})})).json();m.perm=p.id;m.link=gLink(it)}
+      else{const {data,error}=await sb.storage.from('docs').createSignedUrl(it.path,7*86400);if(error)throw error;m.link=data.signedUrl}}
+    catch(e){m.lerr=frErr(e)}
+    m.lbusy=false;if(modal===m)renderModal();return}
+  if(a==='copy'){try{await navigator.clipboard.writeText(m.link);m.copied=true}catch(e){const i=document.querySelector('#modal .shl');if(i){i.focus();i.select();try{m.copied=document.execCommand('copy')}catch(_){}}}renderModal();return}
+  if(a==='sendlink'){try{await navigator.share({title:it.name,url:m.link})}catch(e){}return}
+  if(a==='stop'){try{await gFetch(`${GD}/files/${gdId(it)}/permissions/${m.perm}`,{method:'DELETE'});m.perm=null;m.link=null;m.copied=false}catch(e){m.lerr=frErr(e)}renderModal();return}
+};
 const closeViewer=()=>{if(vw&&vw.url)URL.revokeObjectURL(vw.url);vw=null;renderViewer()};
 const frErr=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e||'');
   if(/failed to fetch|network|load failed|networkerror/i.test(m))return 'Pas de connexion Internet, ou le site de la base ne répond pas. Réessaie.';
@@ -985,12 +1019,14 @@ const renderModal=()=>{
   if(modal.k==='name')h+=`<h3>${esc(modal.title)}</h3><form id="mform"><input id="mname" type="text" maxlength="120" value="${esc(modal.value||'')}" autocomplete="off" aria-label="Nom"><p class="merr" id="merr"></p><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button><button type="submit" class="btn pri">${esc(modal.ok)}</button></div></form>`;
   else if(modal.k==='confirm')h+=`<h3>${esc(modal.title)}</h3><p>${esc(modal.text)}</p><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button><button type="button" class="btn dan" data-m="ok">${esc(modal.ok)}</button></div>`;
   else if(modal.k==='menu'){const it=modal.it,isF=modal.t==='f';
-    h+=`<h3>${esc(it.name)}</h3><div class="mlist">${isF?'':isGd(it)?`<button type="button" class="mi" data-view="${esc(it.id)}">Ouvrir</button>`:`<a class="mi" href="${esc((signed[it.path]||{}).u||'#')}" target="_blank" rel="noopener">Ouvrir</a>`}<button type="button" class="mi" data-m="ren">Renommer</button><button type="button" class="mi" data-m="mov">Déplacer</button><button type="button" class="mi dan" data-m="del">Supprimer</button><button type="button" class="mi" data-m="cancel">Annuler</button></div>`}
+    h+=`<h3>${esc(it.name)}</h3><div class="mlist">${isF?'':(isGd(it)?`<button type="button" class="mi" data-view="${esc(it.id)}">Ouvrir</button>`:`<a class="mi" href="${esc((signed[it.path]||{}).u||'#')}" target="_blank" rel="noopener">Ouvrir</a>`)+'<button type="button" class="mi" data-m="dlf">Télécharger</button><button type="button" class="mi" data-m="shr">Partager</button>'}<button type="button" class="mi" data-m="ren">Renommer</button><button type="button" class="mi" data-m="mov">Déplacer</button><button type="button" class="mi dan" data-m="del">Supprimer</button><button type="button" class="mi" data-m="cancel">Annuler</button></div>`}
   else if(modal.k==='move'){const it=modal.it,isF=modal.t==='f';
     const rows=[];const walk=(pid,dep)=>{for(const f of kids(pid)){if(isF&&(f.id===it.id||under(f.id,it.id)))continue;rows.push([f,dep]);walk(f.id,dep+1)}};walk(null,0);
     const curP=isF?(it.parent_id||null):(it.folder_id||null);
     h+=`<h3>Déplacer « ${esc(it.name)} »</h3><div class="mlist tree"><button type="button" class="mi${curP===null?' here':''}" data-dest="">${icoF}<span>Mes documents</span></button>${rows.map(([f,dep])=>`<button type="button" class="mi${curP===f.id?' here':''}" data-dest="${esc(f.id)}" style="padding-left:${14+dep*18}px">${icoF}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button></div>`}
   else if(modal.k==='ev')h+=evForm(modal);
+  else if(modal.k==='share')h+=shareHTML(modal);
+  else if(modal.k==='dl')h+=`<h3>${esc(modal.it.name)}</h3>${modal.err?`<p class="merr">${esc(modal.err)}</p>`:'<p>Téléchargement en préparation…</p>'}<div class="row end"><button type="button" class="btn" data-m="cancel">Fermer</button></div>`;
   el.innerHTML=h+'</div>';
 };
 const modalAct=async a=>{
@@ -999,6 +1035,8 @@ const modalAct=async a=>{
   if(m.k==='menu'){const it=m.it,isF=m.t==='f',tbl=isF?'folders':'files';
     if(a==='ren')openModal({k:'name',title:'Renommer',value:it.name,ok:'Renommer',run:async n=>{const r=await sb.from(tbl).update({name:n}).eq('id',it.id);if(r.error)return r.error.message;it.name=n;if(!isF&&isGd(it))gRen(gdId(it),n)}});
     else if(a==='mov')openModal({k:'move',t:m.t,it});
+    else if(a==='dlf'){openModal({k:'dl',it,err:''});doDownload(it)}
+    else if(a==='shr')openShare(it);
     else if(a==='del'){
       if(isF&&(kids(it.id).length||filesIn(it.id).length)){openModal({k:'confirm',title:'Dossier non vide',text:'Vide ce dossier avant de le supprimer : déplace ou supprime ce qu’il contient.',ok:'Compris',run:async()=>{}});return}
       openModal({k:'confirm',title:'Supprimer « '+it.name+' » ?',text:isF?'Le dossier vide sera supprimé.':'Le fichier sera supprimé définitivement.',ok:'Supprimer',run:async()=>{
@@ -1050,6 +1088,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#modal a.mi')){setTimeout(closeModal,100);return}
   const b=e.target.closest('button,[data-close]');if(!b)return;
   if(b.dataset.vclose){closeViewer();return}
+  if(b.dataset.vshare){if(vw&&vw.blob)openShare(vw.f,vw.blob);return}
+  if(b.dataset.sh){shareAct(b.dataset.sh);return}
   if(b.dataset.view){const f=dok.files.find(x=>x.id===b.dataset.view);closeModal();if(f)openViewer(f);return}
   if(b.dataset.open!==undefined||b.dataset.act||b.dataset.more||b.dataset.m||b.dataset.dest!==undefined||b.dataset.logout){docsClick(b);return}
   if(b.dataset.close){drw(false);return}
