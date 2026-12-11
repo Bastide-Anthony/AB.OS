@@ -305,6 +305,7 @@ label.btn{display:inline-flex;align-items:center}
 </div>
 </div>
 <div id="modal" hidden></div>
+<input id="upf" type="file" multiple class="vh" tabindex="-1" aria-hidden="true">
 <div class="timer" id="timer" role="status"><span>Repos</span><span class="num" id="tleft">1:00</span><button type="button" id="tskip">Passer</button></div>
 
 <script>
@@ -841,7 +842,7 @@ const initSupa=async()=>{
   try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js');
     sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
     const {data}=await sb.auth.getSession();session=data.session;dok.ready=true;
-    sb.auth.onAuthStateChange((ev,s)=>{const was=!!session;session=s;if(s&&!was)loadAll();if(!s){dok.folders=[];dok.files=[];sync='local'}render()});
+    sb.auth.onAuthStateChange((ev,s)=>{const was=!!session,same=was&&s&&s.user&&session.user&&s.user.id===session.user.id;session=s;if(same)return;if(s&&!was)loadAll();if(!s){dok.folders=[];dok.files=[];sync='local'}render()});
     if(session)loadAll();else render();
   }catch(e){dok.err='La connexion à ta base de données n’a pas pu se charger. Vérifie ta connexion Internet.';render()}
 };
@@ -939,7 +940,7 @@ const renderDocs=()=>{
   const p=pathTo(dok.cur),fl=kids(dok.cur),fi=filesIn(dok.cur),used=dok.files.reduce((a,f)=>a+(f.size||0),0);
   let h=p.length?`<nav class="crumbs" aria-label="Emplacement"><button type="button" data-open="">Tous les documents</button>${p.map(f=>`<span aria-hidden="true">›</span><button type="button" data-open="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</nav>`:'';
   if(p.length)h+=`<h2 class="fh">${esc(p[p.length-1].name)}</h2>`;
-  h+=`<div class="tools"><button type="button" class="btn" data-act="newf">Nouveau dossier</button><label class="btn pri" for="upf">Ajouter des fichiers</label><input id="upf" type="file" multiple class="vh"></div>`;
+  h+=`<div class="tools"><button type="button" class="btn" data-act="newf">Nouveau dossier</button><label class="btn pri" for="upf">Ajouter des fichiers</label></div>`;
   if(dok.up.length)h+=`<ul class="ups">${dok.up.map(u=>`<li class="${u.err?'bad':''}"><span>${esc(u.n)}</span><em>${esc(u.s)}${u.err&&u.raw&&u.raw!==u.s?`<small>Détail : ${esc(u.raw)}</small>`:''}</em></li>`).join('')}${dok.up.some(u=>u.err)?'<li class="upx"><button type="button" class="lnk" data-act="upclear">Fermer</button></li>':''}</ul>`;
   if(dok.err)h+=`<p class="merr">${esc(dok.err)}</p>`;
   if(dok.loading)h+=`<p class="empty">Chargement…</p>`;
@@ -962,7 +963,7 @@ document.addEventListener('submit',async e=>{
   if(e.target.id==='login'){e.preventDefault();lerr='';lmail=$('lmail').value.trim();const r=await sb.auth.signInWithPassword({email:lmail,password:$('lpass').value});if(r.error){lerr=/invalid login|invalid credentials/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(r.error.message)?'Ton compte n’est pas confirmé. Dans Supabase : Authentication, Users, puis confirme ton utilisateur.':frErr(r.error);render()}return}
   if(e.target.id==='mform'){e.preventDefault();const n=$('mname').value.trim();if(!n){$('merr').textContent='Écris un nom.';return}const err=await modal.run(n);if(err){$('merr').textContent=err;return}closeModal();render()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='upf'&&e.target.files.length){upload([...e.target.files]);e.target.value=''}});
+$('upf').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)upload(f)});
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
   if(e.target.closest('#modal a.mi')){setTimeout(closeModal,100);return}
