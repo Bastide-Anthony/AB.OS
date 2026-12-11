@@ -202,6 +202,12 @@ button.it:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .stat{font-size:12.5px;color:var(--mut);margin:10px 0 0}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:600px){.cal{gap:5px;grid-template-columns:24px repeat(5,minmax(0,1fr))}.cell{min-height:60px;padding:8px;border-radius:10px}.cell::after{top:10px;right:9px}.cell b{font-size:15px}.cell small{font-size:11px}}
+.evday{margin:-6px 0 14px!important;color:var(--mut);font-size:14px}
+.evex{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.evex p{margin:0 0 4px!important;font-size:13px}
+.evx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:none;padding:8px 0;text-align:left;cursor:pointer;min-height:40px}
+.evx b{font-weight:600;font-variant-numeric:tabular-nums}
+.evx em{font-style:normal;font-size:13px;color:var(--mut)}
 .k-evt{--c:var(--evt)}
 .seg2{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px;margin-bottom:22px}
 .seg2 button{border:0;background:none;border-radius:8px;min-height:34px;padding:0 16px;font-weight:500;color:var(--mut);cursor:pointer}
@@ -441,8 +447,8 @@ const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Ma
 let calMode='mois';
 const isAll=(a,b)=>a==='00:00'&&b==='23:59';
 const tmCell=(a,b)=>isAll(a,b)?'Journée<small>entière</small>':`${clk(a)}<small>${clk(b)}</small>`;
-const evForm=m=>{const e=m.e||{};const all=!!e.all;
-  return `<h3>${m.id?'Modifier l’événement':'Nouvel événement'}</h3><form id="evform" class="lf ef"><label for="evt">Titre</label><input id="evt" type="text" maxlength="80" autocomplete="off" value="${esc(e.t||'')}" placeholder="Rendez-vous, examen, sortie…"><label for="evd">Date</label><input id="evd" type="date" value="${esc(m.d)}"><label class="ckl"><input id="eva" type="checkbox" ${all?'checked':''}> Toute la journée</label><div class="two" id="evtimes" ${all?'hidden':''}><div><label for="evs">Début</label><input id="evs" type="time" value="${esc(e.a&&!all?e.a:'17:00')}"></div><div><label for="eve">Fin</label><input id="eve" type="time" value="${esc(e.b&&!all?e.b:'18:00')}"></div></div><label for="evn">Note (facultatif)</label><input id="evn" type="text" maxlength="120" autocomplete="off" value="${esc(e.n||'')}"><p class="merr" id="everr"></p><div class="row end">${m.id?'<button type="button" class="btn dan" data-evdel="1">Supprimer</button>':''}<button type="button" class="btn" data-m="cancel">Annuler</button><button type="submit" class="btn pri">Enregistrer</button></div></form><p class="stat">Un événement remplace ce qui était prévu sur son créneau : sport, anglais, révisions… Le reste de la journée ne bouge pas.</p>`};
+const evForm=m=>{const e=m.e||{};const all=!!e.all,x=pd(m.d),ex=m.id?[]:evOf(x),q=dow(x)<5?typ(x):null;
+  return `<h3>${m.id?'Modifier l’événement':'Nouvel événement'}</h3>${m.id?'':`<p class="evday">${esc(cap(x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})))}${q?` · <span class="tdot t-${q}">${TN[q]}</span>`:''}</p>`}${ex.length?`<div class="evex"><p>Déjà prévu ce jour-là :</p>${ex.map(z=>`<button type="button" class="evx" data-evedit="${esc(z.id)}" data-d="${esc(m.d)}"><b>${z.all?'Journée':clk(z.a)}</b><span>${esc(z.t)}</span><em>Modifier ›</em></button>`).join('')}</div>`:''}<form id="evform" class="lf ef"><label for="evt">Titre</label><input id="evt" type="text" maxlength="80" autocomplete="off" value="${esc(e.t||'')}" placeholder="Rendez-vous, examen, sortie…"><label for="evd">Date</label><input id="evd" type="date" value="${esc(m.d)}"><label class="ckl"><input id="eva" type="checkbox" ${all?'checked':''}> Toute la journée</label><div class="two" id="evtimes" ${all?'hidden':''}><div><label for="evs">Début</label><input id="evs" type="time" value="${esc(e.a&&!all?e.a:'17:00')}"></div><div><label for="eve">Fin</label><input id="eve" type="time" value="${esc(e.b&&!all?e.b:'18:00')}"></div></div><label for="evn">Note (facultatif)</label><input id="evn" type="text" maxlength="120" autocomplete="off" value="${esc(e.n||'')}"><p class="merr" id="everr"></p><div class="row end">${m.id?'<button type="button" class="btn dan" data-evdel="1">Supprimer</button>':''}<button type="button" class="btn" data-m="cancel">Annuler</button><button type="submit" class="btn pri">Enregistrer</button></div></form><p class="stat">Un événement remplace ce qui était prévu sur son créneau : sport, anglais, révisions… Le reste de la journée ne bouge pas.</p>`};
 const dropEv=(d,id)=>{const c={...(checks[d]||{})};c.ev=(c.ev||[]).filter(e=>e.id!==id);if(!c.ev.length)delete c.ev;checks[d]=c;pushCheck(d)};
 const saveEv=()=>{
   const t=$('evt').value.trim(),d=$('evd').value,all=$('eva').checked,a=all?'00:00':$('evs').value,b=all?'23:59':$('eve').value,n=$('evn').value.trim();
@@ -728,7 +734,7 @@ document.addEventListener('click',e=>{
   if(b.id==='prev'||b.id==='next'){const s=b.id==='next'?1:-1;stop();
     if(view==='calendrier'){calM=new Date(calM.getFullYear(),calM.getMonth()+s,1);sel=pickIn(calM)}else sel=clampD(add(sel,7*s));render();return}
   if(b.dataset.day){sel=pd(b.dataset.day);stop();render();return}
-  if(b.dataset.cal){const x=pd(b.dataset.cal);if(dow(x)<5)sel=x;render();return}
+  if(b.dataset.cal){const x=pd(b.dataset.cal);if(dow(x)<5)sel=x;render();openModal({k:'ev',d:b.dataset.cal});return}
   if(b.dataset.calmode){calMode=b.dataset.calmode;render();return}
   if(b.dataset.evnew){openModal({k:'ev',d:b.dataset.evnew});return}
   if(b.dataset.evedit){const e=((checks[b.dataset.d]||{}).ev||[]).find(z=>z.id===b.dataset.evedit);if(e)openModal({k:'ev',d:b.dataset.d,id:e.id,e});return}
