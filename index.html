@@ -39,7 +39,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate" role="main" aria-label="Connexion"><div class="gbox"><p class="gb">AB.OS</p><p class="gt">Chargement…</p></div></div>
 
 <style>
 .side{position:fixed;top:0;bottom:0;left:0;width:248px;border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;padding:32px 16px 22px;z-index:20}
@@ -296,6 +297,14 @@ label.btn{display:inline-flex;align-items:center}
 #vpages canvas{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .vbody img{display:block;max-width:100%;margin:0 auto;border-radius:6px}
 body.vwo{overflow:hidden}
+body.locked .side,body.locked .main,body.locked .timer,body.locked #modal{visibility:hidden}
+#gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.gbox{width:min(100%,360px)}
+.gbox .gb{margin:0;font:700 34px/1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.gbox .gt{color:var(--mut);margin:10px 0 26px}
+.gbox .gm{color:var(--mut)}
+.gbox .lf{max-width:none}
+.gbox .lf .btn,.gbox .gw{width:100%;min-height:48px}
 .stat.gdw{font-size:12px;margin-top:4px}
 .mb .sh-t{color:var(--ink);font-weight:600;margin:18px 0 4px}
 .mb .sh-t:first-of-type{margin-top:4px}
@@ -791,7 +800,17 @@ const renderCal=()=>{
   if(dl||standalone)s+=`<div class="panel"><h3>Imprimer</h3><p>Une fiche par mois : une ligne par jour, une case par chose à faire, déjà cochée si tu l’as validée.</p><div class="row"><button type="button" class="btn" data-pdf="m" ${busy?'disabled':''}>PDF de ${MO[m]}</button><button type="button" class="btn" data-pdf="y" ${busy?'disabled':''}>Toute l’année</button></div>${msg?`<p class="stat">${esc(msg)}</p>`:''}</div>`;
   $('v-calendrier').innerHTML=`<div>${h}</div><div class="aside">${s}</div>`;
 };
+const renderGate=()=>{const g=$('gate'),need=!!(SUPA_URL&&SUPA_KEY)&&!session;
+  document.body.classList.toggle('locked',need);g.hidden=!need;if(!need){g.dataset.st='';g.innerHTML='';return}
+  const st=dok.ready?'form':dok.err?'err':'load';
+  if(st==='form'&&g.dataset.st==='form'){g.querySelector('.merr').textContent=lerr;const bt=g.querySelector('button[type=submit]');bt.disabled=lbusy;bt.textContent=lbusy?'Connexion…':'Se connecter';return}
+  g.dataset.st=st;
+  const top='<p class="gb">AB.OS</p><p class="gt">Organiser. Suivre. Maîtriser.</p>';
+  g.innerHTML=`<div class="gbox">${top}${st==='load'?'<p class="gm">Connexion…</p>':st==='err'?`<p class="merr">${esc(dok.err)}</p><button type="button" class="btn pri gw" data-reload="1">Réessayer</button>`:`<form id="login" class="lf"><label for="lmail">E-mail</label><input id="lmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc(lmail)}"><label for="lpass">Mot de passe</label><input id="lpass" type="password" autocomplete="current-password" required><p class="merr">${esc(lerr)}</p><button type="submit" class="btn pri">Se connecter</button></form>`}</div>`;
+  if(st==='form')setTimeout(()=>{const i=$(lmail?'lpass':'lmail');if(i&&!document.activeElement.closest('#gate'))i.focus()},50)};
+let lbusy=false;
 const render=()=>{
+  renderGate();
   for(const v in VIEWS)$('v-'+v).hidden=v!==view;
   renderTop();
   if(view==='planning')renderPlanning();else if(view==='sport')renderSport();else if(view==='documents')renderDocs();else renderCal();
@@ -1056,7 +1075,7 @@ const renderDocs=()=>{
   const el=$('v-documents');
   if(!SUPA_URL||!SUPA_KEY){el.innerHTML=`<p class="empty">La base de données n’est pas encore branchée. Dès qu’elle le sera, tu pourras ranger ici tes cours, tes factures et tous tes fichiers, dans tes propres dossiers.</p>`;return}
   if(!dok.ready){el.innerHTML=`<p class="empty">${esc(dok.err||'Connexion…')}</p>`;return}
-  if(!session){el.innerHTML=`<h2 class="fh">Connexion</h2><p class="note" style="margin-top:6px">Connecte-toi pour retrouver tes documents et tes validations sur tous tes appareils.</p><form id="login" class="lf"><label for="lmail">E-mail</label><input id="lmail" type="email" autocomplete="username" required value="${esc(lmail)}"><label for="lpass">Mot de passe</label><input id="lpass" type="password" autocomplete="current-password" required><p class="merr">${esc(lerr)}</p><button type="submit" class="btn pri">Se connecter</button></form>`;return}
+  if(!session){el.innerHTML='';return}
   const p=pathTo(dok.cur),fl=kids(dok.cur),fi=filesIn(dok.cur),used=dok.files.reduce((a,f)=>a+(f.size||0),0);
   let h=p.length?`<nav class="crumbs" aria-label="Emplacement"><button type="button" data-open="">Tous les documents</button>${p.map(f=>`<span aria-hidden="true">›</span><button type="button" data-open="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</nav>`:'';
   if(p.length)h+=`<h2 class="fh">${esc(p[p.length-1].name)}</h2>`;
@@ -1081,7 +1100,7 @@ const docsClick=async b=>{
   return false;
 };
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='login'){e.preventDefault();lerr='';lmail=$('lmail').value.trim();const r=await sb.auth.signInWithPassword({email:lmail,password:$('lpass').value});if(r.error){lerr=/invalid login|invalid credentials/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(r.error.message)?'Ton compte n’est pas confirmé. Dans Supabase : Authentication, Users, puis confirme ton utilisateur.':frErr(r.error);render()}return}
+  if(e.target.id==='login'){e.preventDefault();if(lbusy)return;lerr='';lmail=$('lmail').value.trim();lbusy=true;renderGate();let r;try{r=await sb.auth.signInWithPassword({email:lmail,password:$('lpass').value})}catch(x){r={error:x}}lbusy=false;if(r.error){lerr=/invalid login|invalid credentials/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(r.error.message)?'Ton compte n’est pas confirmé. Dans Supabase : Authentication, Users, puis confirme ton utilisateur.':frErr(r.error);render()}return}
   if(e.target.id==='mform'){e.preventDefault();const n=$('mname').value.trim();if(!n){$('merr').textContent='Écris un nom.';return}const err=await modal.run(n);if(err){$('merr').textContent=err;return}closeModal();render()}
 });
 $('upf').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)upload(f)});
@@ -1089,6 +1108,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
   if(e.target.closest('#modal a.mi')){setTimeout(closeModal,100);return}
   const b=e.target.closest('button,[data-close]');if(!b)return;
+  if(b.dataset.reload){location.reload();return}
   if(b.dataset.vclose){closeViewer();return}
   if(b.dataset.vshare){if(vw&&vw.blob)openShare(vw.f,vw.blob);return}
   if(b.dataset.sh){shareAct(b.dataset.sh);return}
