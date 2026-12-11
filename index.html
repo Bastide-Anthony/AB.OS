@@ -275,6 +275,10 @@ label.btn{display:inline-flex;align-items:center}
 .ups li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
 .ups span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ups em{font-style:normal;color:var(--mut);white-space:nowrap}
+.ups li.bad{flex-direction:column;gap:2px;padding:6px 0}
+.ups li.bad em{white-space:normal;color:var(--E);font-weight:500}
+.ups li.bad small{display:block;margin-top:2px;color:var(--mut);font-weight:400;font-size:12px;word-break:break-word}
+.ups li.upx{justify-content:flex-end}
 .meter{height:3px;border-radius:2px;background:var(--soft);margin-top:28px;overflow:hidden;max-width:320px}
 .meter i{display:block;height:100%;background:var(--ink)}
 .merr{color:var(--E);font-size:13px;margin:6px 0;min-height:1em}
@@ -865,19 +869,32 @@ const pushCheck=key=>{if(!sb||!session)return;const body={...(checks[key]||{})};
   supaChains[key]=(supaChains[key]||Promise.resolve()).then(async()=>{const r=Object.keys(body).length?await sb.from('checks').upsert({day:key,data:body}):await sb.from('checks').delete().eq('day',key);if(r.error)throw r.error}).catch(()=>{sync='err';render()})};
 const go2=async id=>{dok.cur=id;render();try{await signCur()}catch(e){}render()};
 const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80)||'fichier';
+const frErr=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e||'');
+  if(/failed to fetch|network|load failed|networkerror/i.test(m))return 'Pas de connexion Internet, ou le site de la base ne répond pas. Réessaie.';
+  if(/bucket not found/i.test(m))return 'Le stockage « docs » n’existe pas dans Supabase. Relance le script SQL.';
+  if(/row-level security|violates|unauthorized|403/i.test(m))return 'Refusé par les règles de sécurité de Supabase. Relance le script SQL, puis déconnecte-toi et reconnecte-toi.';
+  if(/jwt|expired|session/i.test(m))return 'Ta connexion a expiré. Déconnecte-toi puis reconnecte-toi.';
+  if(/too large|maximum allowed size|exceeded/i.test(m))return 'Fichier trop lourd (50 Mo maximum).';
+  if(/invalid key|invalid.*name/i.test(m))return 'Nom de fichier refusé. Renomme le fichier sans caractères spéciaux.';
+  if(/relation .* does not exist|could not find the table/i.test(m))return 'Les tables n’existent pas dans Supabase. Relance le script SQL.';
+  return m||'Erreur inconnue.'};
 const upload=async list=>{
   for(const file of list){
     const it={n:file.name,s:'Envoi…'};dok.up.push(it);render();
-    if(file.size>MAXB){it.s='Trop lourd (50 Mo maximum)';render();continue}
-    const path=session.user.id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'-'+safeName(file.name);
-    const u=await sb.storage.from('docs').upload(path,file,{contentType:file.type||'application/octet-stream'});
-    if(u.error){it.s='Échec : '+u.error.message;render();continue}
-    const r=await sb.from('files').insert({folder_id:dok.cur,name:file.name,path,size:file.size,type:file.type||null}).select().single();
-    if(r.error){await sb.storage.from('docs').remove([path]);it.s='Échec : '+r.error.message;render();continue}
-    dok.files.push(r.data);it.s='Ajouté';render();
+    if(!session){it.s='Connecte-toi d’abord.';it.err=1;render();continue}
+    if(file.size>MAXB){it.s='Trop lourd (50 Mo maximum).';it.err=1;render();continue}
+    try{
+      const path=session.user.id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'-'+safeName(file.name);
+      const u=await sb.storage.from('docs').upload(path,file,{contentType:file.type||'application/octet-stream'});
+      if(u.error)throw u.error;
+      const r=await sb.from('files').insert({folder_id:dok.cur,name:file.name,path,size:file.size,type:file.type||null}).select().single();
+      if(r.error){await sb.storage.from('docs').remove([path]);throw r.error}
+      dok.files.push(r.data);it.s='Ajouté';
+    }catch(e){it.s=frErr(e);it.raw=String((e&&e.message)||e);it.err=1}
+    render();
   }
   try{await signCur()}catch(e){}
-  setTimeout(()=>{dok.up=dok.up.filter(x=>x.s==='Envoi…');render()},2500);render();
+  setTimeout(()=>{dok.up=dok.up.filter(x=>x.s==='Envoi…'||x.err);render()},2500);render();
 };
 const openModal=m=>{modal=m;renderModal();setTimeout(()=>{const i=document.querySelector('#modal input,#modal button');i&&i.focus()},30)};
 const closeModal=()=>{modal=null;renderModal()};
@@ -923,7 +940,7 @@ const renderDocs=()=>{
   let h=p.length?`<nav class="crumbs" aria-label="Emplacement"><button type="button" data-open="">Tous les documents</button>${p.map(f=>`<span aria-hidden="true">›</span><button type="button" data-open="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</nav>`:'';
   if(p.length)h+=`<h2 class="fh">${esc(p[p.length-1].name)}</h2>`;
   h+=`<div class="tools"><button type="button" class="btn" data-act="newf">Nouveau dossier</button><label class="btn pri" for="upf">Ajouter des fichiers</label><input id="upf" type="file" multiple class="vh"></div>`;
-  if(dok.up.length)h+=`<ul class="ups">${dok.up.map(u=>`<li><span>${esc(u.n)}</span><em>${esc(u.s)}</em></li>`).join('')}</ul>`;
+  if(dok.up.length)h+=`<ul class="ups">${dok.up.map(u=>`<li class="${u.err?'bad':''}"><span>${esc(u.n)}</span><em>${esc(u.s)}${u.err&&u.raw&&u.raw!==u.s?`<small>Détail : ${esc(u.raw)}</small>`:''}</em></li>`).join('')}${dok.up.some(u=>u.err)?'<li class="upx"><button type="button" class="lnk" data-act="upclear">Fermer</button></li>':''}</ul>`;
   if(dok.err)h+=`<p class="merr">${esc(dok.err)}</p>`;
   if(dok.loading)h+=`<p class="empty">Chargement…</p>`;
   else if(!fl.length&&!fi.length)h+=`<p class="empty">Ce dossier est vide. Crée un dossier ou ajoute des fichiers.</p>`;
@@ -933,6 +950,7 @@ const renderDocs=()=>{
 };
 const docsClick=async b=>{
   if(b.dataset.open!==undefined){go2(b.dataset.open||null);return true}
+  if(b.dataset.act==='upclear'){dok.up=dok.up.filter(x=>x.s==='Envoi…');render();return true}
   if(b.dataset.act==='newf'){openModal({k:'name',title:'Nouveau dossier',value:'',ok:'Créer',run:async n=>{const r=await sb.from('folders').insert({name:n,parent_id:dok.cur}).select().single();if(r.error)return r.error.message;dok.folders.push(r.data);dok.folders.sort((a,c)=>a.name.localeCompare(c.name,'fr'))}});return true}
   if(b.dataset.more){const [t,id]=b.dataset.more.split(':');const it=t==='f'?fById(id):dok.files.find(f=>f.id===id);if(it)openModal({k:'menu',t,it});return true}
   if(b.dataset.m){modalAct(b.dataset.m);return true}
@@ -941,7 +959,7 @@ const docsClick=async b=>{
   return false;
 };
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='login'){e.preventDefault();lerr='';lmail=$('lmail').value.trim();const r=await sb.auth.signInWithPassword({email:lmail,password:$('lpass').value});if(r.error){lerr=/invalid/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':r.error.message;render()}return}
+  if(e.target.id==='login'){e.preventDefault();lerr='';lmail=$('lmail').value.trim();const r=await sb.auth.signInWithPassword({email:lmail,password:$('lpass').value});if(r.error){lerr=/invalid login|invalid credentials/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/not confirmed/i.test(r.error.message)?'Ton compte n’est pas confirmé. Dans Supabase : Authentication, Users, puis confirme ton utilisateur.':frErr(r.error);render()}return}
   if(e.target.id==='mform'){e.preventDefault();const n=$('mname').value.trim();if(!n){$('merr').textContent='Écris un nom.';return}const err=await modal.run(n);if(err){$('merr').textContent=err;return}closeModal();render()}
 });
 document.addEventListener('change',e=>{if(e.target.id==='upf'&&e.target.files.length){upload([...e.target.files]);e.target.value=''}});
