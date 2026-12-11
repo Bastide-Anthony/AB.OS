@@ -286,6 +286,16 @@ label.btn{display:inline-flex;align-items:center}
 .lf label{font-weight:500;font-size:13px;margin-top:10px;color:var(--mut)}
 .lf input,#mname{font:inherit;font-size:16px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
 .lf .btn{margin-top:10px;min-height:46px}
+#viewer{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.vbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.vbar a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.vbody{flex:1;overflow:auto;padding:16px;background:var(--soft);-webkit-overflow-scrolling:touch}
+#vpages{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#vpages canvas{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.vbody img{display:block;max-width:100%;margin:0 auto;border-radius:6px}
+body.vwo{overflow:hidden}
+.stat.gdw{font-size:12px;margin-top:4px}
 #modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .mb{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;width:min(100%,440px);max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .mb h3{font-size:19px;font-weight:600;margin:0 0 12px;overflow-wrap:anywhere;letter-spacing:-.01em}
@@ -305,6 +315,7 @@ label.btn{display:inline-flex;align-items:center}
 </div>
 </div>
 <div id="modal" hidden></div>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Aperçu du fichier"></div>
 <input id="upf" type="file" multiple class="vh" tabindex="-1" aria-hidden="true">
 <div class="timer" id="timer" role="status"><span>Repos</span><span class="num" id="tleft">1:00</span><button type="button" id="tskip">Passer</button></div>
 
@@ -828,7 +839,7 @@ const MAXB=50*1024*1024,QUOTA=1024*1024*1024;
 let sb=null,session=null,dok={folders:[],files:[],cur:null,loading:false,err:'',up:[],ready:false},signed={},modal=null,lerr='',lmail='';
 const icoF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="currentColor"/></svg>';
 const icoD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11.5A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-const sz=b=>b<1024?b+' o':b<1048576?Math.round(b/1024)+' Ko':(b/1048576).toFixed(b<10485760?1:0).replace('.',',')+' Mo';
+const sz=b=>b<1024?b+' o':b<1048576?Math.round(b/1024)+' Ko':b<1073741824?(b/1048576).toFixed(b<10485760?1:0).replace('.',',')+' Mo':(b/1073741824).toFixed(b<10737418240?1:0).replace('.',',').replace(/,0$/,'')+' Go';
 const ext=n=>{const m=/\.([a-z0-9]{1,5})$/i.exec(n);return m?m[1].toUpperCase():'FICHIER'};
 const fdate=s=>new Date(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
 const kids=id=>dok.folders.filter(f=>(f.parent_id||null)===id);
@@ -842,7 +853,7 @@ const initSupa=async()=>{
   try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js');
     sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
     const {data}=await sb.auth.getSession();session=data.session;dok.ready=true;
-    sb.auth.onAuthStateChange((ev,s)=>{const was=!!session,same=was&&s&&s.user&&session.user&&s.user.id===session.user.id;session=s;if(same)return;if(s&&!was)loadAll();if(!s){dok.folders=[];dok.files=[];sync='local'}render()});
+    sb.auth.onAuthStateChange((ev,s)=>{const was=!!session,same=was&&s&&s.user&&session.user&&s.user.id===session.user.id;session=s;if(same)return;if(s&&!was)loadAll();if(!s){dok.folders=[];dok.files=[];sync='local';gd={on:false,why:'',tok:null,exp:0,folder:null,quota:null,p:null}}render()});
     if(session)loadAll();else render();
   }catch(e){dok.err='La connexion à ta base de données n’a pas pu se charger. Vérifie ta connexion Internet.';render()}
 };
@@ -864,12 +875,72 @@ const loadAll=async()=>{
   }
   try{await signCur()}catch(e){}
   dok.loading=false;render();
+  if(!gd.on)gInit();
 };
 const supaChains={};
 const pushCheck=key=>{if(!sb||!session)return;const body={...(checks[key]||{})};
   supaChains[key]=(supaChains[key]||Promise.resolve()).then(async()=>{const r=Object.keys(body).length?await sb.from('checks').upsert({day:key,data:body}):await sb.from('checks').delete().eq('day',key);if(r.error)throw r.error}).catch(()=>{sync='err';render()})};
 const go2=async id=>{dok.cur=id;render();try{await signCur()}catch(e){}render()};
 const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80)||'fichier';
+// ---- Google Drive : les fichiers vont dans le Drive de stockage, le reste reste dans Supabase ----
+const GD='https://www.googleapis.com/drive/v3',GU='https://www.googleapis.com/upload/drive/v3',GMAX=1024*1024*1024;
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let gd={on:false,why:'',tok:null,exp:0,folder:null,quota:null,p:null},vw=null;
+const isGd=f=>String((f&&f.path)||'').startsWith('gd:');
+const gdId=f=>f.path.slice(3);
+const gToken=async()=>{
+  if(gd.tok&&Date.now()<gd.exp-120e3)return gd.tok;
+  const {data,error}=await sb.functions.invoke('gdrive',{body:{}});
+  if(error){let m=error.message||'';try{const j=await error.context.json();m=j.error||j.message||j.msg||m}catch(e){}throw new Error(m||'Fonction gdrive injoignable')}
+  if(!data||!data.access_token)throw new Error((data&&data.error)||'Réponse vide de la fonction gdrive');
+  gd.tok=data.access_token;gd.exp=Date.now()+(data.expires_in||3600)*1e3;return gd.tok};
+const gFetch=async(url,o={})=>{const t=await gToken();const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
+  if(!r.ok){let m='';try{const j=await r.json();m=j.error&&(j.error.message||j.error)}catch(e){}const er=new Error('Google Drive : '+(m||('erreur '+r.status)));er.status=r.status;throw er}return r};
+const gFolder=async()=>{if(gd.folder)return gd.folder;
+  const q=encodeURIComponent("name='AB.OS' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const l=await(await gFetch(`${GD}/files?q=${q}&fields=files(id)&spaces=drive`)).json();
+  if(l.files&&l.files.length)return gd.folder=l.files[0].id;
+  const c=await(await gFetch(`${GD}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'AB.OS',mimeType:'application/vnd.google-apps.folder'})})).json();
+  return gd.folder=c.id};
+const gQuota=async()=>{try{const a=await(await gFetch(`${GD}/about?fields=storageQuota`)).json();gd.quota=a.storageQuota||null}catch(e){}};
+const gInit=()=>gd.p=(async()=>{try{await gToken();gd.on=true;gd.why='';await gQuota()}catch(e){gd.on=false;gd.why=String(e.message||e)}render()})();
+const gMultipart=async(file,folder,ty)=>{const b='abos'+Math.random().toString(36).slice(2);
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:file.name,parents:[folder]})}\r\n--${b}\r\nContent-Type: ${ty}\r\n\r\n`,file,`\r\n--${b}--`]);
+  return(await gFetch(`${GU}/files?uploadType=multipart&fields=id,size`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()};
+const gUpload=(file,onp)=>new Promise(async(ok,ko)=>{try{
+  const folder=await gFolder(),t=await gToken(),ty=file.type||'application/octet-stream';
+  const r=await fetch(`${GU}/files?uploadType=resumable&fields=id,size`,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':ty},body:JSON.stringify({name:file.name,parents:[folder]})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Google Drive : '+(m||('erreur '+r.status)))}
+  const loc=r.headers.get('Location');if(!loc){ok(await gMultipart(file,folder,ty));return}
+  const x=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',ty);
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};
+  x.onload=()=>{if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText))}catch(e){ko(new Error('Google Drive : réponse illisible'))}}else ko(new Error('Google Drive : envoi refusé (erreur '+x.status+')'))};
+  x.onerror=()=>ko(new Error('Failed to fetch'));x.send(file);
+}catch(e){ko(e)}});
+const gDel=async id=>{try{await gFetch(`${GD}/files/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}};
+const gRen=async(id,n)=>{try{await gFetch(`${GD}/files/${id}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})})}catch(e){}};
+const renderViewer=()=>{const el=$('viewer');
+  if(!vw){el.hidden=true;el.innerHTML='';document.body.classList.remove('vwo');return}
+  el.hidden=false;document.body.classList.add('vwo');
+  const body=vw.err?`<p class="merr">${esc(vw.err)}</p>`:!vw.url?'<p class="empty">Chargement…</p>':vw.kind==='img'?`<img src="${vw.url}" alt="${esc(vw.f.name)}">`:vw.kind==='pdf'?`<div id="vpages"><p class="empty">${esc(vw.note||'Préparation des pages…')}</p></div>`:'<p class="empty">Pas d’aperçu pour ce type de fichier. Appuie sur Télécharger pour l’ouvrir.</p>';
+  el.innerHTML=`<div class="vbar"><b>${esc(vw.f.name)}</b>${vw.url?`<a class="btn" href="${vw.url}" download="${esc(vw.f.name)}">Télécharger</a>`:''}<button type="button" class="btn" data-vclose="1">Fermer</button></div><div class="vbody">${body}</div>`};
+const drawPdf=async(blob,my)=>{
+  if(!window.pdfjsLib){await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+  const box=$('vpages');if(!box||vw!==my)return;box.innerHTML='';
+  const W=Math.min(box.clientWidth||600,900),dpr=Math.min(devicePixelRatio||1,2),N=Math.min(doc.numPages,80);
+  for(let i=1;i<=N;i++){if(vw!==my)return;
+    const pg=await doc.getPage(i),v=pg.getViewport({scale:W/pg.getViewport({scale:1}).width*dpr});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);c.setAttribute('aria-label','Page '+i);box.appendChild(c);
+    await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}
+  if(doc.numPages>N)box.insertAdjacentHTML('beforeend','<p class="empty">Aperçu limité aux 80 premières pages. Télécharge le fichier pour tout voir.</p>')};
+const openViewer=async f=>{const my={f,url:null,kind:'',err:''};vw=my;renderViewer();
+  try{const blob=await(await gFetch(`${GD}/files/${gdId(f)}?alt=media`)).blob();if(vw!==my)return;
+    my.url=URL.createObjectURL(blob);const t=f.type||blob.type||'';
+    my.kind=/pdf/i.test(t)||/\.pdf$/i.test(f.name)?'pdf':/^image\//i.test(t)?'img':'other';renderViewer();
+    if(my.kind==='pdf')try{await drawPdf(blob,my)}catch(e){if(vw===my){my.note='Aperçu impossible ici. Appuie sur Télécharger pour ouvrir le fichier.';renderViewer()}}
+  }catch(e){if(vw===my){my.err=frErr(e);renderViewer()}}};
+const closeViewer=()=>{if(vw&&vw.url)URL.revokeObjectURL(vw.url);vw=null;renderViewer()};
 const frErr=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e||'');
   if(/failed to fetch|network|load failed|networkerror/i.test(m))return 'Pas de connexion Internet, ou le site de la base ne répond pas. Réessaie.';
   if(/bucket not found/i.test(m))return 'Le stockage « docs » n’existe pas dans Supabase. Relance le script SQL.';
@@ -881,9 +952,17 @@ const frErr=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e
   return m||'Erreur inconnue.'};
 const upload=async list=>{
   for(const file of list){
-    const it={n:file.name,s:'Envoi…'};dok.up.push(it);render();
-    if(!session){it.s='Connecte-toi d’abord.';it.err=1;render();continue}
-    if(file.size>MAXB){it.s='Trop lourd (50 Mo maximum).';it.err=1;render();continue}
+    const it={n:file.name,s:'Envoi…',busy:1};dok.up.push(it);render();
+    if(!session){it.s='Connecte-toi d’abord.';it.err=1;it.busy=0;render();continue}
+    if(gd.p)try{await gd.p}catch(e){}
+    if(file.size>(gd.on?GMAX:MAXB)){it.s=gd.on?'Trop lourd (1 Go maximum).':'Trop lourd (50 Mo maximum).';it.err=1;it.busy=0;render();continue}
+    if(gd.on){try{
+      let last=-1;const d=await gUpload(file,x=>{const v=Math.floor(x*100);if(v!==last){last=v;it.s='Envoi… '+v+' %';render()}});
+      const r=await sb.from('files').insert({folder_id:dok.cur,name:file.name,path:'gd:'+d.id,size:file.size,type:file.type||null}).select().single();
+      if(r.error){try{await gDel(d.id)}catch(e){}throw r.error}
+      dok.files.push(r.data);it.s='Ajouté';
+    }catch(e){it.s=frErr(e);it.raw=String((e&&e.message)||e);it.err=1}
+    it.busy=0;render();continue}
     try{
       const path=session.user.id+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'-'+safeName(file.name);
       const u=await sb.storage.from('docs').upload(path,file,{contentType:file.type||'application/octet-stream'});
@@ -892,10 +971,11 @@ const upload=async list=>{
       if(r.error){await sb.storage.from('docs').remove([path]);throw r.error}
       dok.files.push(r.data);it.s='Ajouté';
     }catch(e){it.s=frErr(e);it.raw=String((e&&e.message)||e);it.err=1}
-    render();
+    it.busy=0;render();
   }
   try{await signCur()}catch(e){}
-  setTimeout(()=>{dok.up=dok.up.filter(x=>x.s==='Envoi…'||x.err);render()},2500);render();
+  if(gd.on)gQuota().then(render);
+  setTimeout(()=>{dok.up=dok.up.filter(x=>x.busy||x.err);render()},2500);render();
 };
 const openModal=m=>{modal=m;renderModal();setTimeout(()=>{const i=document.querySelector('#modal input,#modal button');i&&i.focus()},30)};
 const closeModal=()=>{modal=null;renderModal()};
@@ -905,7 +985,7 @@ const renderModal=()=>{
   if(modal.k==='name')h+=`<h3>${esc(modal.title)}</h3><form id="mform"><input id="mname" type="text" maxlength="120" value="${esc(modal.value||'')}" autocomplete="off" aria-label="Nom"><p class="merr" id="merr"></p><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button><button type="submit" class="btn pri">${esc(modal.ok)}</button></div></form>`;
   else if(modal.k==='confirm')h+=`<h3>${esc(modal.title)}</h3><p>${esc(modal.text)}</p><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button><button type="button" class="btn dan" data-m="ok">${esc(modal.ok)}</button></div>`;
   else if(modal.k==='menu'){const it=modal.it,isF=modal.t==='f';
-    h+=`<h3>${esc(it.name)}</h3><div class="mlist">${isF?'':`<a class="mi" href="${esc((signed[it.path]||{}).u||'#')}" target="_blank" rel="noopener">Ouvrir</a>`}<button type="button" class="mi" data-m="ren">Renommer</button><button type="button" class="mi" data-m="mov">Déplacer</button><button type="button" class="mi dan" data-m="del">Supprimer</button><button type="button" class="mi" data-m="cancel">Annuler</button></div>`}
+    h+=`<h3>${esc(it.name)}</h3><div class="mlist">${isF?'':isGd(it)?`<button type="button" class="mi" data-view="${esc(it.id)}">Ouvrir</button>`:`<a class="mi" href="${esc((signed[it.path]||{}).u||'#')}" target="_blank" rel="noopener">Ouvrir</a>`}<button type="button" class="mi" data-m="ren">Renommer</button><button type="button" class="mi" data-m="mov">Déplacer</button><button type="button" class="mi dan" data-m="del">Supprimer</button><button type="button" class="mi" data-m="cancel">Annuler</button></div>`}
   else if(modal.k==='move'){const it=modal.it,isF=modal.t==='f';
     const rows=[];const walk=(pid,dep)=>{for(const f of kids(pid)){if(isF&&(f.id===it.id||under(f.id,it.id)))continue;rows.push([f,dep]);walk(f.id,dep+1)}};walk(null,0);
     const curP=isF?(it.parent_id||null):(it.folder_id||null);
@@ -917,13 +997,13 @@ const modalAct=async a=>{
   const m=modal;if(!m)return;
   if(a==='cancel'){closeModal();return}
   if(m.k==='menu'){const it=m.it,isF=m.t==='f',tbl=isF?'folders':'files';
-    if(a==='ren')openModal({k:'name',title:'Renommer',value:it.name,ok:'Renommer',run:async n=>{const r=await sb.from(tbl).update({name:n}).eq('id',it.id);if(r.error)return r.error.message;it.name=n}});
+    if(a==='ren')openModal({k:'name',title:'Renommer',value:it.name,ok:'Renommer',run:async n=>{const r=await sb.from(tbl).update({name:n}).eq('id',it.id);if(r.error)return r.error.message;it.name=n;if(!isF&&isGd(it))gRen(gdId(it),n)}});
     else if(a==='mov')openModal({k:'move',t:m.t,it});
     else if(a==='del'){
       if(isF&&(kids(it.id).length||filesIn(it.id).length)){openModal({k:'confirm',title:'Dossier non vide',text:'Vide ce dossier avant de le supprimer : déplace ou supprime ce qu’il contient.',ok:'Compris',run:async()=>{}});return}
       openModal({k:'confirm',title:'Supprimer « '+it.name+' » ?',text:isF?'Le dossier vide sera supprimé.':'Le fichier sera supprimé définitivement.',ok:'Supprimer',run:async()=>{
         if(isF){const r=await sb.from('folders').delete().eq('id',it.id);if(r.error)return r.error.message;dok.folders=dok.folders.filter(f=>f.id!==it.id)}
-        else{const s=await sb.storage.from('docs').remove([it.path]);if(s.error)return s.error.message;const r=await sb.from('files').delete().eq('id',it.id);if(r.error)return r.error.message;dok.files=dok.files.filter(f=>f.id!==it.id)}}})}
+        else{if(isGd(it)){try{await gDel(gdId(it))}catch(e){return frErr(e)}}else{const s=await sb.storage.from('docs').remove([it.path]);if(s.error)return s.error.message}if(gd.on)gQuota().then(render);const r=await sb.from('files').delete().eq('id',it.id);if(r.error)return r.error.message;dok.files=dok.files.filter(f=>f.id!==it.id)}}})}
     return}
   if(m.k==='confirm'&&a==='ok'){const e=await m.run();if(e){dok.err=e}closeModal();render();return}
 };
@@ -945,13 +1025,14 @@ const renderDocs=()=>{
   if(dok.err)h+=`<p class="merr">${esc(dok.err)}</p>`;
   if(dok.loading)h+=`<p class="empty">Chargement…</p>`;
   else if(!fl.length&&!fi.length)h+=`<p class="empty">Ce dossier est vide. Crée un dossier ou ajoute des fichiers.</p>`;
-  else h+=`<ul class="dl">${fl.map(f=>{const n=kids(f.id).length+filesIn(f.id).length;return `<li><button type="button" class="dr fo" data-open="${esc(f.id)}">${icoF}<span><b>${esc(f.name)}</b><small>${n?n+' élément'+(n>1?'s':''):'vide'}</small></span></button><button type="button" class="more" data-more="f:${esc(f.id)}" aria-label="Actions pour ${esc(f.name)}">⋯</button></li>`}).join('')}${fi.map(f=>`<li><a class="dr" href="${esc((signed[f.path]||{}).u||'#')}" target="_blank" rel="noopener">${icoD}<span><b>${esc(f.name)}</b><small>${esc(ext(f.name))} · ${esc(sz(f.size||0))} · ${esc(fdate(f.created_at))}</small></span></a><button type="button" class="more" data-more="d:${esc(f.id)}" aria-label="Actions pour ${esc(f.name)}">⋯</button></li>`).join('')}</ul>`;
-  h+=`<div class="meter" aria-hidden="true"><i style="width:${Math.min(100,used/QUOTA*100).toFixed(1)}%"></i></div><p class="stat">${esc(sz(used))} utilisés sur 1 Go · 50 Mo maximum par fichier</p>`;
+  else h+=`<ul class="dl">${fl.map(f=>{const n=kids(f.id).length+filesIn(f.id).length;return `<li><button type="button" class="dr fo" data-open="${esc(f.id)}">${icoF}<span><b>${esc(f.name)}</b><small>${n?n+' élément'+(n>1?'s':''):'vide'}</small></span></button><button type="button" class="more" data-more="f:${esc(f.id)}" aria-label="Actions pour ${esc(f.name)}">⋯</button></li>`}).join('')}${fi.map(f=>{const inner=`${icoD}<span><b>${esc(f.name)}</b><small>${esc(ext(f.name))} · ${esc(sz(f.size||0))} · ${esc(fdate(f.created_at))}</small></span>`;return `<li>${isGd(f)?`<button type="button" class="dr" data-view="${esc(f.id)}">${inner}</button>`:`<a class="dr" href="${esc((signed[f.path]||{}).u||'#')}" target="_blank" rel="noopener">${inner}</a>`}<button type="button" class="more" data-more="d:${esc(f.id)}" aria-label="Actions pour ${esc(f.name)}">⋯</button></li>`}).join('')}</ul>`;
+  const q=gd.on&&gd.quota&&+gd.quota.limit?gd.quota:null,u=q?+q.usage:used,tot=q?+q.limit:QUOTA;
+  h+=`<div class="meter" aria-hidden="true"><i style="width:${Math.min(100,u/tot*100).toFixed(1)}%"></i></div><p class="stat">${gd.on?`${q?esc(sz(u))+' utilisés sur '+esc(sz(tot)):'Rangé'} dans Google Drive · 1 Go maximum par fichier`:`${esc(sz(used))} utilisés sur 1 Go · 50 Mo maximum par fichier`}</p>${!gd.on&&gd.why?`<p class="stat gdw">Google Drive pas encore branché : ${esc(gd.why)}</p>`:''}`;
   el.innerHTML=h;
 };
 const docsClick=async b=>{
   if(b.dataset.open!==undefined){go2(b.dataset.open||null);return true}
-  if(b.dataset.act==='upclear'){dok.up=dok.up.filter(x=>x.s==='Envoi…');render();return true}
+  if(b.dataset.act==='upclear'){dok.up=dok.up.filter(x=>x.busy);render();return true}
   if(b.dataset.act==='newf'){openModal({k:'name',title:'Nouveau dossier',value:'',ok:'Créer',run:async n=>{const r=await sb.from('folders').insert({name:n,parent_id:dok.cur}).select().single();if(r.error)return r.error.message;dok.folders.push(r.data);dok.folders.sort((a,c)=>a.name.localeCompare(c.name,'fr'))}});return true}
   if(b.dataset.more){const [t,id]=b.dataset.more.split(':');const it=t==='f'?fById(id):dok.files.find(f=>f.id===id);if(it)openModal({k:'menu',t,it});return true}
   if(b.dataset.m){modalAct(b.dataset.m);return true}
@@ -968,6 +1049,8 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
   if(e.target.closest('#modal a.mi')){setTimeout(closeModal,100);return}
   const b=e.target.closest('button,[data-close]');if(!b)return;
+  if(b.dataset.vclose){closeViewer();return}
+  if(b.dataset.view){const f=dok.files.find(x=>x.id===b.dataset.view);closeModal();if(f)openViewer(f);return}
   if(b.dataset.open!==undefined||b.dataset.act||b.dataset.more||b.dataset.m||b.dataset.dest!==undefined||b.dataset.logout){docsClick(b);return}
   if(b.dataset.close){drw(false);return}
   if(b.id==='burger'){drw(!document.body.classList.contains('menu'));return}
@@ -990,7 +1073,7 @@ document.addEventListener('click',e=>{
 $('tskip').addEventListener('click',stop);
 document.addEventListener('submit',e=>{if(e.target.id==='evform'){e.preventDefault();saveEv()}});
 document.addEventListener('change',e=>{if(e.target.id==='eva')$('evtimes').hidden=e.target.checked});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(modal)closeModal();else drw(false)});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(vw)closeViewer();else if(modal)closeModal();else drw(false)});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==view){view=v;render()}});
 render();
 initSupa();
