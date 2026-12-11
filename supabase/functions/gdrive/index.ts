@@ -19,9 +19,16 @@ Deno.serve(async (req) => {
   const u = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, { headers: { Authorization: auth, apikey } });
   if (!u.ok) return json({ error: "Connecte-toi d’abord." }, 401);
   const user = await u.json();
-  const allowed = (Deno.env.get("ALLOWED_EMAIL") ?? "").trim().toLowerCase();
+  // On nettoie les deux e-mails : majuscules, espaces, guillemets, retours à la ligne.
+  const clean = (s: string) => s.toLowerCase().replace(/[\s"'<>«»\u200B-\u200D\uFEFF]/g, "");
+  const allowed = clean(Deno.env.get("ALLOWED_EMAIL") ?? "");
+  const mail = clean(user.email ?? "");
   if (!allowed) return json({ error: "Secret ALLOWED_EMAIL manquant dans Supabase." }, 500);
-  if ((user.email ?? "").toLowerCase() !== allowed) return json({ error: "Ce compte n’a pas accès au stockage." }, 403);
+  if (mail !== allowed) {
+    const [a, d = ""] = allowed.split("@");
+    const hint = `${a.slice(0, 2)}…@${d} (${allowed.length} caractères)`;
+    return json({ error: `Ce compte n’a pas accès au stockage. Connecté avec ${mail || "un compte sans e-mail"}, alors que ALLOWED_EMAIL vaut ${hint}.` }, 403);
+  }
 
   // 2. Demande à Google un accès temporaire au Drive de stockage.
   const r = await fetch("https://oauth2.googleapis.com/token", {
