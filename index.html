@@ -173,6 +173,22 @@ button.it:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .sets button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
 .sets button.done{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .ex.fin h4{color:var(--mut)}
+.exb{grid-column:2;grid-row:1;justify-self:end;align-self:start;width:28px;height:28px;margin:-2px 0 0;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:400 18px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 0 2px;transition:color .15s,border-color .15s}
+.exb:hover,.ex.open .exb{color:var(--ink);border-color:var(--ink)}
+.ex{grid-template-columns:minmax(0,1fr) auto auto}
+.ex .dose{grid-column:2;grid-row:1}
+.ex .exb{grid-column:3}
+.exd{grid-column:1/-1;margin:12px 0 4px 16px;max-width:560px;animation:exin .22s ease}
+@keyframes exin{from{opacity:0;transform:translateY(-4px)}}
+.exa{background:var(--soft);border-radius:14px;overflow:hidden}
+.exa svg{display:block;width:100%;height:auto;aspect-ratio:340/210}
+.mts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.mt{font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.mt.p{background:light-dark(#fdecec,#3a1d1e);color:light-dark(#c92a2a,#ff8787)}
+.exd h5{margin:14px 0 4px;font:600 12px/1.3 Inter,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.exd ol,.exd ul{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
+.exd li{margin:2px 0}
+.exd ul li::marker{color:var(--E)}
 .btn{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.dan,.mi.dan{color:var(--E)}
@@ -182,7 +198,7 @@ button.it:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .timer .num{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .timer span:first-child{font-size:13px;opacity:.7}
 .timer button{min-height:38px;padding:0 14px;border:0;border-radius:999px;background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
-@media(max-width:600px){.sets{margin-left:0;width:100%}.cue,.meta{margin-left:0}}
+@media(max-width:600px){.sets{margin-left:0;width:100%}.cue,.meta,.exd{margin-left:0}}
 </style>
 <style>
 .cal{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));gap:8px}
@@ -513,6 +529,202 @@ const renderPlanning=()=>{
   let w=`<div class="panel"><h3>La semaine</h3><ul class="wk">${[0,1,2,3,4].map(i=>{const x=add(m,i),q=typ(x),[n,mm]=done(x);return `<li><button type="button" data-day="${ds(x)}" aria-current="${ds(x)===ds(sel)}"><b>${DS[i]} ${x.getDate()}</b><span class="tdot t-${q||'F'}">${q?TS[q]:'—'}</span><em>${mm?n+'/'+mm:''}</em></button></li>`}).join('')}</ul></div>`;
   $('v-planning').innerHTML=`<div>${a}</div><div class="aside">${chkPanel(sel,isT(sel)?'À cocher aujourd’hui':'À cocher ce jour-là')}${w}<div><button type="button" class="btn" data-evnew="${ds(sel)}">+ Ajouter un événement ce jour-là</button></div></div>`;
 };
+// ---- Illustrations et fiches des exercices ----
+const MUS={pec:'Pectoraux',tri:'Triceps',epa:'Épaules',epa_arr:'Arrière d’épaule',dos:'Grand dorsal',lomb:'Lombaires',trap:'Trapèzes',bic:'Biceps',avb:'Avant-bras',abs:'Abdos',obl:'Obliques',quad:'Quadriceps',isch:'Ischio-jambiers',fess:'Fessiers',mol:'Mollets'};
+const CB='#e1e5e9',CF='#c6ccd2',CP='#e5484d',CS='#f3a9ab',ST='#a3a9af',SD='#6f767d',SK='#868d94';
+const R1=v=>Math.round(v*10)/10;
+const dv=d=>[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)];
+const ad=(p,v,l)=>[p[0]+v[0]*l,p[1]+v[1]*l];
+const ik=(r,t,a,b,s)=>{const dx=t[0]-r[0],dy=t[1]-r[1];let d=Math.hypot(dx,dy);d=Math.max(Math.abs(a-b)+.5,Math.min(a+b-.05,d));const ba=Math.atan2(dy,dx),c=Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))),al=Math.acos(c)*s,m=[r[0]+a*Math.cos(ba+al),r[1]+a*Math.sin(ba+al)];return [m,[r[0]+d*Math.cos(ba),r[1]+d*Math.sin(ba)]]};
+const Ln=(p,q,w,c,o)=>`<path d="M${R1(p[0])} ${R1(p[1])}L${R1(q[0])} ${R1(q[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"${o!=null?` opacity="${R1(o*100)/100}"`:''}/>`;
+const Ci=(p,r,c,o)=>`<circle cx="${R1(p[0])}" cy="${R1(p[1])}" r="${r}" fill="${c}"${o!=null?` opacity="${R1(o*100)/100}"`:''}/>`;
+const lerp=(a,b,k)=>typeof a==='number'?a+(b-a)*k:Array.isArray(a)?a.map((v,i)=>lerp(v,b[i],k)):a;
+const mixP=(A,B,k)=>{const o={};for(const key in A)o[key]=key in B?lerp(A[key],B[key],k):A[key];for(const key in B)if(!(key in o))o[key]=B[key];return o};
+const BAR=(a,dx=0,dy=0,r=16,bk)=>({k:'plate',at:a,dx,dy,r,bk});
+const DB=(a='Wn')=>({k:'plate',at:a,dx:0,dy:0,r:8,db:1});
+const CAB=(x,y,a='Wn')=>({k:'cable',x,y,at:a});
+const RECT=(x,y,w,h,c=ST,rot)=>({k:'rect',x,y,w,h,c,rot});
+const LINE=(x1,y1,x2,y2,w=6,c=ST)=>({k:'line',p:[x1,y1,x2,y2],w,c});
+const BENCH=(x1,x2,y)=>[RECT(x1,y,x2-x1,8,SK),RECT(x1+10,y+8,6,200-y-8,ST),RECT(x2-16,y+8,6,200-y-8,ST)];
+const MAT={k:'rect',x:40,y:197,w:260,h:3,c:'#cfd5da'};
+const POST=(x)=>[RECT(x,20,12,180,ST),RECT(x-60,18,72,8,ST)];
+// poses : h hanche, t buste, hd tete, hn main, fn cheville, hs/fs sens de pliage, ft pied
+const A={
+ pushup:{pr:[MAT],a:{h:[150,160],t:-20,hd:-20,hn:[205,197],hs:1,fn:[77,190],fs:1,ft:110},b:{h:[151,176],t:-8,hd:-6,hn:[208,197],fn:[77,190],ft:110}},
+ superman:{pr:[MAT],a:{h:[150,184],t:0,hd:0,hn:[262,190],hs:-1,fn:[73,190],fs:1,ft:180},b:{h:[150,184],t:-12,hd:-18,hn:[258,160],fn:[78,166],ft:195}},
+ pike:{pr:[MAT],a:{h:[170,124],t:40,hd:62,hn:[259,197],hs:-1,fn:[137,194],fs:1,ft:100},b:{h:[176,128],t:52,hd:78,hn:[259,197],fn:[137,194],ft:100}},
+ ytw:{pr:[MAT],a:{h:[150,184],t:0,hd:0,hn:[262,192],hs:-1,fn:[73,190],fs:1,ft:180},b:{h:[150,184],t:-5,hd:-10,hn:[252,158],fn:[73,190],ft:180}},
+ backwidow:{pr:[MAT],a:{h:[190,184],t:180,hd:180,hn:[162,160],hs:-1,fn:[225,193],fs:1,ft:0},b:{h:[190,184],t:194,hd:205,hn:[160,156],fn:[225,193],ft:0}},
+ squat:{a:{h:[170,117],t:-90,hd:-90,hn:[226,62],hs:1,fn:[170,195],fs:-1,ft:0},b:{h:[143,153],t:-55,hd:-62,hn:[226,112],fn:[170,195],ft:0}},
+ bsquat:{pr:[BAR('S',-10,-2,17,1)],a:{h:[170,117],t:-90,hd:-90,hn:[160,76],hs:-1,fn:[170,195],fs:-1,ft:0},b:{h:[143,153],t:-55,hd:-62,hn:[166,118],fn:[170,195],ft:0}},
+ lunge:{a:{h:[170,117],t:-90,hd:-90,hn:[172,118],hs:1,fn:[171,195],ff:[169,195],fs:-1,ft:0,fft:0},b:{h:[165,157],t:-90,hd:-90,hn:[168,158],fn:[205,195],ff:[108,194],ft:0,fft:110}},
+ wlunge:{pr:[DB()],a:{h:[170,117],t:-90,hd:-90,hn:[172,118],hs:1,fn:[171,195],ff:[169,195],fs:-1,ft:0,fft:0},b:{h:[165,157],t:-90,hd:-90,hn:[168,158],fn:[205,195],ff:[108,194],ft:0,fft:110}},
+ bridge:{pr:[MAT],a:{h:[190,184],t:180,hd:180,hn:[192,190],hs:1,fn:[223,193],fs:1,ft:0},b:{h:[180,152],t:145,hd:180,hn:[188,191],fn:[223,193],ft:0}},
+ crunch:{pr:[MAT],a:{h:[200,184],t:180,hd:183,hn:[118,174],hs:1,fn:[264,146],fs:1,ft:-10},b:{h:[200,184],t:207,hd:218,hn:[122,150],fn:[264,146],ft:-10}},
+ legraise:{pr:[MAT],a:{h:[200,184],t:180,hd:180,hn:[204,191],hs:1,fn:[276,184],fs:1,ft:-20},b:{h:[200,184],t:180,hd:180,hn:[204,191],fn:[212,108],ft:-100}},
+ plank:{pr:[MAT],a:{h:[150,170],t:-12,hd:-12,hn:[234,193],hs:-1,fn:[72,190],fs:1,ft:110},b:{h:[150,167],t:-14,hd:-14,hn:[236,192],fn:[72,190],ft:110}},
+ sideplank:{pr:[MAT],a:{h:[148,178],t:-22,hd:-22,hn:[232,192],hs:1,fn:[74,190],fs:1,ft:110},b:{h:[150,162],t:-30,hd:-30,hn:[232,192],fn:[74,190],ft:110}},
+ russian:{pr:[MAT],a:{h:[170,184],t:-122,hd:-110,hn:[180,150],hs:1,fn:[226,168],fs:1,ft:10},b:{h:[170,184],t:-116,hd:-104,hn:[200,170],fn:[226,168],ft:10}},
+ climber:{pr:[MAT],a:{h:[150,160],t:-20,hd:-20,hn:[205,197],hs:1,fn:[77,190],ff:[80,190],fs:1,ft:110,fft:110},b:{h:[152,158],t:-20,hd:-20,hn:[205,197],fn:[178,182],ff:[80,190],ft:60,fft:110}},
+ bench:{pr:[...BENCH(100,236,150),BAR('Wn',0,0,18)],a:{h:[202,136],t:180,hd:180,hn:[150,80],hs:-1,fn:[252,195],fs:1,ft:0},b:{h:[202,136],t:180,hd:180,hn:[154,114],fn:[252,195],ft:0}},
+ dbbench:{pr:[...BENCH(100,236,150),DB()],a:{h:[202,136],t:180,hd:180,hn:[150,80],hs:-1,fn:[252,195],fs:1,ft:0},b:{h:[202,136],t:180,hd:180,hn:[156,114],fn:[252,195],ft:0}},
+ incline:{pr:[RECT(150,160,80,8,SK),LINE(186,160,104,113,9,SK),RECT(186,168,6,32,ST)],a:{h:[182,148],t:-150,hd:-150,hn:[138,64],hs:-1,fn:[240,195],fs:1,ft:0},b:{h:[182,148],t:-150,hd:-150,hn:[148,104],fn:[240,195],ft:0}},
+ fly:{v:'f',pr:[CAB(78,40,'L'),CAB(262,40,'R')],a:{hy:117,hn:[262,64],hs:1},b:{hy:117,hn:[184,104],hs:1}},
+ dips:{pr:[LINE(150,124,232,124,7,SK),RECT(226,124,8,76,ST)],a:{h:[160,121],t:-80,hd:-82,hn:[176,124],hs:1,fn:[128,170],fs:1,ft:150},b:{h:[160,150],t:-72,hd:-76,hn:[178,124],fn:[128,198],ft:150}},
+ pushdown:{pr:[...POST(250),CAB(196,34)],a:{h:[168,117],t:-86,hd:-88,hn:[200,84],hs:1,fn:[168,195],fs:-1,ft:0},b:{h:[168,117],t:-86,hd:-88,hn:[180,118],fn:[168,195],ft:0}},
+ skull:{pr:[...BENCH(100,236,150),BAR('Wn',0,0,12)],a:{h:[202,136],t:180,hd:180,hn:[146,80],hs:-1,fn:[252,195],fs:1,ft:0},b:{h:[202,136],t:180,hd:180,hn:[120,104],fn:[252,195],ft:0}},
+ cablecrunch:{pr:[...POST(268),CAB(214,30)],a:{h:[172,150],t:-80,hd:-78,hn:[196,80],hs:1,fn:[132,192],fs:1,ft:180},b:{h:[172,150],t:-22,hd:10,hn:[232,124],fn:[132,192],ft:180}},
+ pullup:{pr:[{k:'nofloor'},LINE(110,12,250,12,7,SK),RECT(242,8,10,200,ST)],a:{h:[168,128],t:-92,hd:-92,hn:[178,14],hs:-1,fn:[148,186],fs:1,ft:120},b:{h:[166,86],t:-88,hd:-90,hn:[178,14],fn:[144,144],ft:120}},
+ bbrow:{pr:[BAR('Wn',0,0,17)],a:{h:[150,118],t:-38,hd:-30,hn:[196,140],hs:-1,fn:[164,195],fs:-1,ft:0},b:{h:[150,118],t:-38,hd:-30,hn:[176,116],fn:[164,195],ft:0}},
+ lowrow:{pr:[RECT(108,168,90,8,SK),RECT(150,176,6,24,ST),RECT(262,120,10,80,ST),{k:'rect',x:236,y:160,w:8,h:30,c:SK},CAB(262,172)],a:{h:[146,160],t:-92,hd:-90,hn:[206,112],hs:1,fn:[230,176],fs:-1,ft:-80},b:{h:[146,160],t:-96,hd:-92,hn:[166,140],fn:[230,176],ft:-80}},
+ pullover:{pr:[...POST(268),CAB(214,28)],a:{h:[166,117],t:-74,hd:-70,hn:[214,50],hs:1,fn:[166,195],fs:-1,ft:0},b:{h:[166,117],t:-74,hd:-70,hn:[196,118],fn:[166,195],ft:0}},
+ backext:{pr:[LINE(98,192,166,130,10,SK),{k:'circ',x:170,y:128,r:9,c:SK},RECT(90,190,24,8,SK)],a:{h:[160,116],t:60,hd:75,hn:[192,150],hs:1,fn:[104,184],fs:1,ft:-50},b:{h:[160,116],t:-42,hd:-40,hn:[196,96],fn:[104,184],ft:-50}},
+ curl:{pr:[BAR('Wn',0,0,12)],a:{h:[168,117],t:-90,hd:-90,hn:[180,116],hs:1,fn:[168,195],fs:-1,ft:0},b:{h:[168,117],t:-90,hd:-90,hn:[188,66],fn:[168,195],ft:0}},
+ hammer:{pr:[DB()],a:{h:[168,117],t:-90,hd:-90,hn:[178,116],hs:1,fn:[168,195],fs:-1,ft:0},b:{h:[168,117],t:-90,hd:-90,hn:[186,64],fn:[168,195],ft:0}},
+ legpress:{pr:[LINE(206,168,306,90,6,ST),LINE(80,142,156,184,10,SK),RECT(120,184,52,8,SK),RECT(140,192,8,8,ST),{k:'sled',at:'An'}],a:{h:[150,172],t:-150,hd:-150,hn:[160,184],hs:1,fn:[214,118],fs:-1,ft:-40},b:{h:[150,172],t:-150,hd:-150,hn:[160,184],fn:[186,140],ft:-40}},
+ rdl:{pr:[DB()],a:{h:[170,117],t:-90,hd:-90,hn:[174,118],hs:1,fn:[171,195],fs:-1,ft:0},b:{h:[150,121],t:-22,hd:-15,hn:[206,160],fn:[173,195],ft:0}},
+ legcurl:{pr:[...BENCH(80,226,152),{k:'pad',at:'An'}],a:{h:[150,138],t:0,hd:0,hn:[236,160],hs:1,fn:[74,140],fs:1,ft:180},b:{h:[150,138],t:0,hd:0,hn:[236,160],fn:[116,98],ft:250}},
+ calf:{pr:[RECT(172,198,46,8,SK),{k:'rect',x:150,y:44,w:40,h:8,c:SK,at:'S'},RECT(232,30,10,170,ST)],a:{h:[168,122],t:-90,hd:-90,hn:[176,56],hs:1,fn:[166,199],fs:-1,ft:-22},b:{h:[170,108],t:-90,hd:-90,hn:[178,42],fn:[170,186],ft:45}},
+ ohp:{pr:[RECT(140,160,62,8,SK),RECT(140,70,8,98,SK),RECT(168,168,6,32,ST),DB()],a:{h:[166,150],t:-90,hd:-90,hn:[184,88],hs:1,fn:[212,195],fs:-1,ft:0},b:{h:[166,150],t:-90,hd:-90,hn:[176,36],fn:[212,195],ft:0}},
+ arnold:{pr:[RECT(140,160,62,8,SK),RECT(140,70,8,98,SK),RECT(168,168,6,32,ST),DB()],a:{h:[166,150],t:-90,hd:-90,hn:[194,84],hs:-1,fn:[212,195],fs:-1,ft:0},b:{h:[166,150],t:-90,hd:-90,hn:[176,36],fn:[212,195],ft:0}},
+ lateral:{v:'f',pr:[DB('R'),DB('L')],a:{hy:117,hn:[200,116],hs:1},b:{hy:117,hn:[246,64],hs:1}},
+ rearfly:{pr:[DB()],a:{h:[150,118],t:-14,hd:-8,hn:[206,156],hs:-1,fn:[166,195],fs:-1,ft:0},b:{h:[150,118],t:-14,hd:-8,hn:[214,104],fn:[166,195],ft:0}},
+ facepull:{pr:[...POST(272),CAB(266,62)],a:{h:[166,117],t:-94,hd:-92,hn:[224,64],hs:1,fn:[168,195],fs:-1,ft:0},b:{h:[166,117],t:-94,hd:-92,hn:[184,52],fn:[168,195],ft:0}},
+ shrug:{pr:[DB()],a:{h:[170,117],t:-90,hd:-90,hn:[174,118],hs:1,fn:[170,195],fs:-1,ft:0,sh:0},b:{h:[170,117],t:-90,hd:-90,hn:[174,106],fn:[170,195],ft:0,sh:10}},
+ hangraise:{pr:[{k:'nofloor'},LINE(110,12,250,12,7,SK),RECT(242,8,10,200,ST)],a:{h:[170,128],t:-92,hd:-92,hn:[176,14],hs:-1,fn:[168,205],fs:-1,ft:80},b:{h:[174,126],t:-96,hd:-92,hn:[176,14],fn:[212,118],ft:10}},
+ wheel:{pr:[MAT,{k:'wheel',at:'Wn'}],a:{h:[156,148],t:-30,hd:-20,hn:[206,186],hs:1,fn:[112,192],fs:1,ft:180},b:{h:[176,168],t:-6,hd:0,hn:[276,186],fn:[112,192],ft:180}},
+ mrow:{pr:[RECT(120,160,60,8,SK),RECT(148,168,6,32,ST),RECT(212,70,9,60,SK),RECT(250,40,10,160,ST)],a:{h:[158,152],t:-88,hd:-88,hn:[240,100],hs:1,fn:[210,195],fs:-1,ft:0},b:{h:[158,152],t:-88,hd:-88,hn:[186,106],fn:[210,195],ft:0}},
+ pulldown:{pr:[RECT(140,196,170,8,ST),RECT(270,22,12,176,ST),RECT(198,20,84,9,ST),{k:'circ',x:205,y:34,r:7,c:SD},RECT(178,158,9,40,ST),RECT(146,150,70,10,SK),LINE(276,126,232,126,5,ST),{k:'circ',x:228,y:126,r:9,c:SK},CAB(205,40),BAR('Wn',0,0,0)],a:{h:[178,142],t:-94,hd:-90,hn:[201,46],hs:-1,fn:[226,192],fs:-1,ft:0},b:{h:[178,142],t:-100,hd:-94,hn:[196,98],fn:[226,192],ft:0}},
+};
+const EXI={
+ 'Pompes':{a:'pushup',p:['pec'],s:['tri','epa'],how:['Mains un peu plus larges que les épaules, sous la poitrine.','Descends jusqu’à frôler le sol, coudes à environ 45° du corps.','Remonte en poussant le sol, corps gainé.'],att:['Les fesses ne tombent pas et ne montent pas : ton corps reste droit.','Expire en poussant.']},
+ 'Superman':{a:'superman',p:['lomb'],s:['fess'],how:['Allongé sur le ventre, bras tendus devant toi.','Décolle en même temps bras, poitrine et jambes, tiens 2 secondes.','Redescends lentement.'],att:['Regarde le sol pour garder la nuque dans l’axe.','Monte modérément : inutile de te cambrer au maximum.']},
+ 'Pompes piquées':{a:'pike',p:['epa'],s:['tri'],how:['Mets-toi en V inversé, fesses vers le haut, mains largeur d’épaules.','Plie les coudes pour amener le haut de la tête entre tes mains.','Pousse pour revenir en V.'],att:['Garde les fesses hautes pendant tout le mouvement.','Coudes vers l’arrière, pas écartés sur les côtés.']},
+ 'Y-T-W au sol':{a:'ytw',p:['trap','epa_arr'],s:['lomb'],how:['Sur le ventre, front juste au-dessus du sol.','Lève les bras en Y, puis en T, puis en W, pouces vers le ciel.','Serre les omoplates à chaque position et tiens 1 seconde.'],att:['Mouvement lent, sans élan.','Ne relève pas la tête : nuque dans l’axe.']},
+ 'Pompes diamant':{a:'pushup',p:['tri'],s:['pec'],how:['Mains collées sous la poitrine, pouces et index en losange.','Descends en gardant les coudes près du corps.','Remonte en poussant fort.'],att:['Trop dur ? Fais-les sur les genoux.','Les coudes ne partent pas sur les côtés.']},
+ 'Back widow':{a:'backwidow',p:['trap','dos'],s:['epa_arr'],how:['Sur le dos, genoux pliés, coudes au sol près du corps.','Appuie fort sur les coudes pour décoller le haut du dos.','Tiens 1 seconde en serrant les omoplates, puis redescends.'],att:['Ce sont les coudes qui poussent, pas les mains.','Les fesses restent au sol.']},
+ 'Squats':{a:'squat',p:['quad','fess'],s:['isch'],how:['Pieds largeur d’épaules, pointes légèrement ouvertes.','Descends fesses en arrière, comme pour t’asseoir, jusqu’à cuisses parallèles au sol.','Pousse dans les talons pour remonter.'],att:['Les genoux suivent l’axe des pieds, ils ne rentrent pas vers l’intérieur.','Dos droit, poitrine sortie.']},
+ 'Fentes alternées':{a:'lunge',p:['quad','fess'],s:['isch'],how:['Debout, fais un grand pas en avant.','Descends jusqu’à ce que le genou arrière frôle le sol.','Pousse sur la jambe avant pour revenir, puis change de jambe.'],att:['Le genou avant reste au-dessus de la cheville.','Buste droit, ne te penche pas en avant.']},
+ 'Pont fessier':{a:'bridge',p:['fess'],s:['isch'],how:['Sur le dos, genoux pliés, pieds à plat près des fesses.','Pousse dans les talons pour monter le bassin.','Serre les fessiers 1 seconde en haut, redescends lentement.'],att:['En haut, épaules, hanches et genoux sont alignés : ne cambre pas plus.','Pousse avec les talons, pas avec les pointes.']},
+ 'Crunchs':{a:'crunch',p:['abs'],s:[],how:['Sur le dos, jambes pliées, mains derrière la tête sans tirer dessus.','Décolle les épaules en soufflant, en enroulant le haut du dos.','Redescends lentement, sans reposer complètement les épaules.'],att:['Le bas du dos reste collé au tapis.','Ne tire pas sur ta nuque avec les mains.']},
+ 'Relevés de jambes':{a:'legraise',p:['abs'],s:[],how:['Sur le dos, mains sous les fesses, jambes tendues.','Monte les jambes jusqu’à la verticale.','Redescends lentement sans toucher le sol.'],att:['Le bas du dos reste plaqué au sol : plie un peu les genoux si besoin.','Pas d’élan : contrôle la descente.']},
+ 'Gainage planche':{a:'plank',p:['abs'],s:['epa','lomb'],how:['Sur les avant-bras, coudes sous les épaules.','Corps droit des épaules aux talons, ventre et fessiers serrés.','Respire normalement pendant tout le temps.'],att:['Ni fesses en l’air, ni dos creusé.','Si tu trembles trop, arrête quelques secondes plus tôt.']},
+ 'Gainage latéral':{a:'sideplank',p:['obl'],s:['epa'],how:['Sur un avant-bras, coude sous l’épaule, pieds l’un sur l’autre.','Monte le bassin pour aligner épaules, hanches et pieds.','Tiens la position, puis change de côté.'],att:['Le bassin ne s’affaisse pas.','Garde la tête dans l’axe du corps.']},
+ 'Russian twist':{a:'russian',p:['obl'],s:['abs'],how:['Assis, buste penché en arrière, genoux pliés.','Tourne les épaules d’un côté puis de l’autre, mains jointes.','Décolle les pieds pour rendre l’exercice plus dur.'],att:['C’est le buste qui tourne, pas seulement les bras.','Dos droit, ne t’arrondis pas.']},
+ 'Mountain climbers':{a:'climber',p:['abs'],s:['epa','quad'],how:['En position de pompe, bras tendus.','Ramène un genou vers la poitrine, puis l’autre, en alternant vite.','Garde un rythme régulier.'],att:['Bassin bas : ne monte pas les fesses.','Épaules au-dessus des mains.']},
+ 'Développé couché à la barre':{a:'bench',p:['pec'],s:['tri','epa'],how:['Allongé, yeux sous la barre, pieds à plat au sol.','Descends la barre au milieu de la poitrine en contrôlant.','Pousse jusqu’à bras tendus.'],att:['Omoplates serrées et collées au banc pendant toute la série.','Fais-toi parer si tu charges lourd.']},
+ 'Développé incliné aux haltères':{a:'incline',p:['pec'],s:['epa','tri'],db:1,how:['Banc à 30°, haltères au-dessus du haut de la poitrine.','Descends en ouvrant les coudes à environ 45° du corps.','Pousse en rapprochant les haltères en haut.'],att:['Ne fais pas taper les haltères en haut.','Garde le dos collé au banc.']},
+ 'Écarté à la poulie vis-à-vis':{a:'fly',p:['pec'],s:['epa'],how:['Debout au milieu, une poignée dans chaque main, un pied en avant.','Bras légèrement fléchis, ramène les mains devant la poitrine en arc de cercle.','Serre 1 seconde, puis reviens lentement.'],att:['L’angle des coudes ne change pas : ce n’est pas un développé.','Ne pars pas trop loin en arrière, pour protéger tes épaules.']},
+ 'Dips':{a:'dips',p:['pec','tri'],s:['epa'],how:['Mains sur les barres, bras tendus, buste un peu penché en avant.','Descends jusqu’à coudes à 90°.','Pousse pour remonter.'],att:['Ne descends pas plus bas que 90° si tu as mal aux épaules.','Trop dur ? Utilise la machine à dips assistés.']},
+ 'Extension à la poulie haute, corde':{a:'pushdown',p:['tri'],s:[],how:['Face à la poulie, coudes collés au corps.','Descends la corde jusqu’à bras tendus, en écartant les mains en bas.','Remonte lentement jusqu’à l’angle droit.'],att:['Seuls les avant-bras bougent.','Ne te penche pas sur la charge.']},
+ 'Barre au front':{a:'skull',p:['tri'],s:[],how:['Allongé, barre EZ au-dessus du front, bras tendus.','Plie les coudes pour descendre la barre vers le front.','Tends les bras pour remonter.'],att:['Les coudes restent fixes, pointés vers le plafond.','Prends léger : le mouvement doit rester lent.']},
+ 'Crunch à la poulie':{a:'cablecrunch',p:['abs'],s:[],how:['À genoux face à la poulie, corde tenue au niveau de la tête.','Enroule le buste vers le sol en contractant les abdos.','Remonte lentement.'],att:['Les hanches ne bougent pas : c’est le dos qui s’enroule.','Ne tire pas avec les bras.']},
+ 'Tractions':{a:'pullup',p:['dos'],s:['bic'],how:['Prise un peu plus large que les épaules, bras tendus.','Tire pour amener la poitrine vers la barre, menton au-dessus.','Redescends jusqu’à bras tendus en contrôlant.'],att:['Pas de balancier avec les jambes.','Trop dur ? Tirage vertical à la poulie, ou un élastique.']},
+ 'Rowing barre buste penché':{a:'bbrow',p:['dos'],s:['bic','lomb'],how:['Genoux un peu fléchis, buste penché à 45°, dos plat.','Tire la barre vers le nombril en serrant les omoplates.','Redescends bras tendus en contrôlant.'],att:['Ne t’arrondis jamais le dos.','Le buste ne se redresse pas pendant la série.']},
+ 'Tirage horizontal à la poulie basse':{a:'lowrow',p:['dos'],s:['bic','epa_arr'],how:['Assis, pieds sur les cales, genoux un peu fléchis.','Tire la poignée vers le ventre en serrant les omoplates.','Reviens bras tendus en laissant les épaules s’avancer un peu.'],att:['Buste droit : pas de balancier.','Coudes près du corps.']},
+ 'Pull-over à la poulie haute':{a:'pullover',p:['dos'],s:['tri'],how:['Debout face à la poulie, buste un peu penché, bras presque tendus.','Descends la barre en arc de cercle jusqu’aux cuisses.','Remonte lentement jusqu’au niveau des yeux.'],att:['Les bras restent presque tendus tout le long.','Ne plie pas le buste pour t’aider.']},
+ 'Extensions lombaires':{a:'backext',p:['lomb'],s:['fess','isch'],how:['Hanches sur le coussin, pieds bloqués, bras croisés sur la poitrine.','Descends le buste en gardant le dos droit.','Remonte jusqu’à l’alignement avec les jambes.'],att:['Ne monte pas plus haut que l’alignement : pas d’hyper-cambrure.','Mouvement lent, sans élan.']},
+ 'Curl à la barre EZ':{a:'curl',p:['bic'],s:['avb'],how:['Debout, barre en mains, bras tendus devant les cuisses.','Monte la barre en pliant les coudes.','Redescends lentement jusqu’à bras tendus.'],att:['Les coudes restent collés au corps.','Pas de balancier du buste.']},
+ 'Curl marteau aux haltères':{a:'hammer',p:['bic','avb'],s:[],how:['Debout, haltères le long du corps, pouces vers l’avant.','Monte un haltère en gardant le pouce vers le haut, puis l’autre.','Redescends en contrôlant.'],att:['Les coudes ne partent pas vers l’avant.','Garde les poignets droits.']},
+ 'Squat à la barre':{a:'bsquat',p:['quad','fess'],s:['isch','lomb'],how:['Barre sur les trapèzes, pieds largeur d’épaules.','Descends fesses en arrière jusqu’à cuisses parallèles au sol.','Remonte en poussant dans les talons.'],att:['Dos droit et regard devant toi tout le long.','Règle les sécurités du rack à la bonne hauteur.']},
+ 'Presse à cuisses':{a:'legpress',p:['quad','fess'],s:['isch'],how:['Dos et fesses collés au dossier, pieds largeur d’épaules sur la plateforme.','Descends jusqu’à genoux à 90°.','Pousse, sans verrouiller les genoux en haut.'],att:['Le bas du dos ne décolle pas du dossier.','Les genoux suivent l’axe des pieds.']},
+ 'Fentes marchées aux haltères':{a:'wlunge',p:['quad','fess'],s:['isch'],how:['Haltères le long du corps, grand pas en avant.','Descends jusqu’à frôler le sol avec le genou arrière.','Avance en enchaînant avec l’autre jambe.'],att:['Buste droit.','Le genou avant reste au-dessus de la cheville.']},
+ 'Soulevé de terre roumain aux haltères':{a:'rdl',p:['isch','fess'],s:['lomb'],how:['Debout, haltères devant les cuisses, genoux à peine fléchis.','Pousse les fesses en arrière et descends les haltères le long des jambes, dos plat.','Remonte en serrant les fessiers.'],att:['Le dos reste plat : arrête-toi dès qu’il commence à s’arrondir.','Les haltères frôlent les jambes.']},
+ 'Leg curl':{a:'legcurl',p:['isch'],s:['mol'],how:['Allongé, le boudin juste au-dessus des talons.','Ramène les talons vers les fesses.','Redescends lentement.'],att:['Les hanches restent collées au banc.','Pas d’à-coups.']},
+ 'Mollets debout à la machine':{a:'calf',p:['mol'],s:[],how:['Pointes de pieds sur la marche, épaules sous les coussins.','Monte le plus haut possible sur la pointe des pieds, tiens 1 seconde.','Descends le talon sous la marche pour bien étirer.'],att:['Jambes tendues, genoux non verrouillés.','Amplitude complète, sans rebond.']},
+ 'Développé militaire assis aux haltères':{a:'ohp',p:['epa'],s:['tri'],how:['Assis, dos collé au dossier, haltères au niveau des épaules.','Pousse au-dessus de la tête jusqu’à bras presque tendus.','Redescends jusqu’aux épaules.'],att:['Ne cambre pas le bas du dos.','Les haltères ne se cognent pas en haut.']},
+ 'Développé Arnold':{a:'arnold',p:['epa'],s:['tri'],how:['Assis, haltères devant le visage, paumes vers toi.','En poussant vers le haut, tourne les poignets pour finir paumes vers l’avant.','Redescends par le chemin inverse.'],att:['Mouvement fluide, sans à-coup.','Prends plus léger qu’au développé militaire.']},
+ 'Élévations latérales':{a:'lateral',p:['epa'],s:[],how:['Debout, haltères le long du corps, bras légèrement fléchis.','Monte les bras sur les côtés jusqu’à hauteur d’épaules.','Redescends lentement.'],att:['Ne monte pas plus haut que les épaules.','Pas d’élan avec le buste : prends plus léger si besoin.']},
+ 'Oiseau aux haltères':{a:'rearfly',p:['epa_arr'],s:['trap'],how:['Buste penché presque à l’horizontale, dos plat, haltères sous la poitrine.','Écarte les bras sur les côtés jusqu’à hauteur d’épaules.','Redescends lentement.'],att:['Bras légèrement fléchis, l’angle ne change pas.','Ne te redresse pas pendant la série.']},
+ 'Face pull à la poulie':{a:'facepull',p:['epa_arr'],s:['trap'],how:['Poulie à hauteur du visage, corde en mains.','Tire la corde vers le front en écartant les mains, coudes hauts.','Serre 1 seconde, puis reviens lentement.'],att:['Les coudes restent à hauteur d’épaules.','Ne te penche pas en arrière.']},
+ 'Shrugs aux haltères':{a:'shrug',p:['trap'],s:[],how:['Debout, haltères le long du corps.','Monte les épaules vers les oreilles, tiens 1 seconde.','Redescends lentement.'],att:['Ne roule pas les épaules : tu montes et tu descends, c’est tout.','Les bras restent tendus.']},
+ 'Relevés de jambes suspendu':{a:'hangraise',p:['abs'],s:['avb'],how:['Suspendu à la barre, bras tendus.','Monte les genoux vers la poitrine en enroulant le bassin.','Redescends lentement sans te balancer.'],att:['Pas d’élan : arrête le balancement entre chaque répétition.','Trop dur ? Fais-les à la chaise romaine.']},
+ 'Roue abdominale':{a:'wheel',p:['abs'],s:['epa','lomb'],how:['À genoux, mains sur la roue, sous les épaules.','Avance la roue en gardant le dos rond et le ventre serré.','Reviens en contractant les abdos.'],att:['Le bas du dos ne se creuse jamais.','Va seulement aussi loin que tu peux revenir proprement.']},
+ 'Développé incliné à la barre':{a:'incline',p:['pec'],s:['epa','tri'],bar:1,how:['Banc à 30°, barre au-dessus du haut de la poitrine.','Descends la barre au haut de la poitrine.','Pousse jusqu’à bras tendus.'],att:['Omoplates serrées contre le banc.','Fais-toi parer si tu charges lourd.']},
+ 'Tirage vertical prise serrée':{a:'pulldown',p:['dos'],s:['bic'],how:['Assis, cuisses bloquées, poignée triangle en mains.','Tire la poignée vers le haut de la poitrine, buste légèrement en arrière.','Remonte bras tendus en contrôlant.'],att:['Pas de balancier du buste.','Les coudes descendent près du corps.']},
+ 'Développé couché aux haltères':{a:'dbbench',p:['pec'],s:['tri','epa'],how:['Allongé, haltères au-dessus de la poitrine.','Descends jusqu’à ce que les haltères arrivent au niveau de la poitrine.','Pousse en les rapprochant en haut.'],att:['Omoplates serrées.','En fin de série, pose les haltères sur les cuisses, ne les lâche pas.']},
+ 'Rowing à la machine':{a:'mrow',p:['dos'],s:['bic','epa_arr'],how:['Poitrine contre l’appui, poignées en mains, bras tendus.','Tire les coudes vers l’arrière en serrant les omoplates.','Reviens lentement.'],att:['La poitrine reste collée à l’appui.','Pas d’élan.']},
+ 'Tirage horizontal prise large':{a:'lowrow',p:['dos','epa_arr'],s:['bic'],how:['Assis, barre large en mains, bras tendus.','Tire vers le bas de la poitrine, coudes écartés.','Reviens bras tendus en contrôlant.'],att:['Buste droit, sans balancier.','Serre les omoplates à la fin du mouvement.']}
+};
+const mcol=(m,p,s)=>p.includes(m)?CP:s.includes(m)?CS:null;
+const drawSide=(an,P,k,p,s,extra)=>{
+  const T=58,U=30,F=28,TH=40,SH=38,f=P.f||1;
+  const H=P.h,d=dv(P.t),N=ad(H,d,T),S=ad(H,d,T+(P.sh||0)),hc=ad(N,dv(P.hd),17),n=[-d[1]*f,d[0]*f];
+  const [En,Wn]=ik(S,P.hn,U,F,P.hs??1),[Ef,Wf]=ik(S,P.hf||P.hn,U,F,P.hs??1);
+  const [Kn,An]=ik(H,P.fn,TH,SH,P.fs??-1),[Kf,Af]=ik(H,P.ff||P.fn,TH,SH,P.fs??-1);
+  const J={H,S,Wn,An,En,Kn},op=.45+.55*k;
+  const col=m=>mcol(m,p,s);
+  let back='',front='';
+  for(const q of an.pr||[]){
+    const at=q.at&&J[q.at];
+    if(q.k==='rect'){const x=at?at[0]+(q.x-170):q.x,y=at?at[1]+(q.y-56):q.y;back+=`<rect x="${R1(x)}" y="${R1(y)}" width="${q.w}" height="${q.h}" rx="3" fill="${q.c}"/>`}
+    else if(q.k==='line')back+=Ln([q.p[0],q.p[1]],[q.p[2],q.p[3]],q.w,q.c);
+    else if(q.k==='circ')back+=Ci([q.x,q.y],q.r,q.c);
+    else if(q.k==='cable')back+=Ln([q.x,q.y],at,1.6,SD)+Ci([q.x,q.y],6,SD);
+    else if(q.k==='plate'){const c=[at[0]+q.dx,at[1]+q.dy];if(q.r&&q.bk)back+=Ci(c,q.r,'#596067')+Ci(c,4,'#9aa1a8');else if(q.r)front+=q.db?Ln([c[0]-9,c[1]],[c[0]+9,c[1]],5,SD)+Ci([c[0]-9,c[1]],6,'#596067')+Ci([c[0]+9,c[1]],6,'#596067'):Ci(c,q.r,'#596067')+Ci(c,4,'#9aa1a8');else front+=Ln([c[0]-18,c[1]],[c[0]+18,c[1]],5,'#596067')}
+    else if(q.k==='wheel')front+=Ci([at[0],at[1]+2],12,'#596067')+Ci([at[0],at[1]+2],4,'#9aa1a8');
+    else if(q.k==='pad')front+=Ci(at,8,SK);
+    else if(q.k==='sled'){const a=at;front+=`<rect x="${R1(a[0]+4)}" y="${R1(a[1]-22)}" width="9" height="40" rx="3" fill="${SK}" transform="rotate(-38 ${R1(a[0])} ${R1(a[1])})"/>`}
+  }
+  if(extra)back+=extra;
+  const toe=(A,ft)=>ad(A,dv(ft),13);
+  let g='';
+  const off=v=>[v[0]-5,v[1]-3];
+  g+=`<g opacity=".9">${Ln(off(H),off(Kf),19,CF)+Ln(off(Kf),off(Af),14,CF)+Ln(off(Af),off(toe(Af,P.fft??P.ft)),8,CF)+Ln(off(S),off(Ef),11,CF)+Ln(off(Ef),off(Wf),10,CF)}</g>`;
+  g+=Ln(H,S,28,CB);
+  const strip=(u0,u1,o,w,c)=>Ln(ad(ad(H,d,T*u0),n,o),ad(ad(H,d,T*u1),n,o),w,c,op);
+  const tr={pec:[.62,.9,7],abs:[.14,.56,7],obl:[.16,.52,0],dos:[.36,.8,-7],lomb:[.08,.36,-7],trap:[.86,1.02,-6]};
+  for(const m in tr){const c=col(m);if(c){const [a,b,o]=tr[m];g+=strip(a,b,o,m==='obl'?12:9,c)}}
+  if(col('fess'))g+=Ci(ad(H,n,-6),10,col('fess'),op);
+  const legC=col('quad')||col('isch');
+  g+=Ln(H,Kn,20,CB)+(legC?Ln(ad(H,dv(Math.atan2(Kn[1]-H[1],Kn[0]-H[0])*180/Math.PI),6),Kn,13,legC,op):'');
+  g+=Ln(Kn,An,15,CB)+(col('mol')?Ln(Kn,An,10,col('mol'),op):'')+Ln(An,toe(An,P.ft),8,CB);
+  g+=Ci(hc,13,CB);
+  g+=Ln(S,En,11,CB)+((col('bic')||col('tri'))?Ln(S,En,7,col('bic')||col('tri'),op):'');
+  g+=Ln(En,Wn,10,CB)+(col('avb')?Ln(En,Wn,6,col('avb'),op):'');
+  const sh=col('epa')||col('epa_arr');if(sh)g+=Ci(S,8,sh,op);
+  return `${(an.pr||[]).some(q=>q.k==='nofloor')?'':'<line x1="10" y1="200" x2="330" y2="200" stroke="#d4d4d2" stroke-width="2"/>'}${back}${g}${front}`;
+};
+const drawFront=(an,P,k,p,s)=>{
+  const y=P.hy,op=.45+.55*k,col=m=>mcol(m,p,s);
+  const sR=[194,y-56],sL=[146,y-56];
+  const [eR,wR]=ik(sR,P.hn,30,28,P.hs??1);
+  const eL=[340-eR[0],eR[1]],wL=[340-wR[0],wR[1]];
+  let back='',front='';
+  for(const q of an.pr||[]){if(q.k==='cable'){const h=q.at==='L'?wL:wR;back+=Ln([q.x,q.y],h,1.6,SD)+Ci([q.x,q.y],6,SD)}if(q.k==='plate'){const h=q.at==='L'?wL:wR;front+=Ln([h[0],h[1]-9],[h[0],h[1]+9],5,SD)+Ci([h[0],h[1]-9],6,'#596067')+Ci([h[0],h[1]+9],6,'#596067')}}
+  let g='';
+  g+=Ln([162,y],[160,y+40],19,CB)+Ln([160,y+40],[160,y+78],14,CB)+Ln([178,y],[180,y+40],19,CB)+Ln([180,y+40],[180,y+78],14,CB);
+  g+=`<path d="M157 ${y+4} L183 ${y+4} L192 ${y-56} L148 ${y-56} Z" fill="${CB}" stroke="${CB}" stroke-width="14" stroke-linejoin="round"/>`;
+  if(col('pec'))g+=Ln([156,y-44],[166,y-44],10,col('pec'),op)+Ln([174,y-44],[184,y-44],10,col('pec'),op);
+  if(col('abs'))g+=Ln([170,y-30],[170,y-4],14,col('abs'),op);
+  g+=Ci([170,y-80],13,CB)+Ln([170,y-66],[170,y-58],9,CB);
+  g+=Ln(sR,eR,11,CB)+Ln(eR,wR,10,CB)+Ln(sL,eL,11,CB)+Ln(eL,wL,10,CB);
+  const sh=col('epa')||col('epa_arr');if(sh)g+=Ci(sR,9,sh,op)+Ci(sL,9,sh,op);
+  return `<line x1="10" y1="200" x2="330" y2="200" stroke="#d4d4d2" stroke-width="2"/>${back}${g}${front}`;
+};
+const exFrame=(name,ph)=>{
+  const e=EXI[name];if(!e)return '';
+  let an=A[e.a];
+  if(e.db&&an===A.incline)an={...an,pr:[...an.pr,DB()]};
+  if(e.bar&&an===A.incline)an={...an,pr:[...an.pr,BAR('Wn',0,0,18)]};
+  const cyc=ph%1,k=cyc<.4?(1-Math.cos(Math.PI*cyc/.4))/2:cyc<.55?1:cyc<.95?(1+Math.cos(Math.PI*(cyc-.55)/.4))/2:0;
+  const P=mixP(an.a,an.b,k);
+  return an.v==='f'?drawFront(an,P,k,e.p,e.s):drawSide(an,P,k,e.p,e.s);
+};
+let exRaf=0;
+const exLoop=t=>{
+  const svgs=document.querySelectorAll('svg[data-ex]');
+  if(!svgs.length){exRaf=0;return}
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const s of svgs)s.innerHTML=exFrame(s.dataset.ex,still?.45:t/2800);
+  exRaf=still?0:requestAnimationFrame(exLoop);
+};
+const exStart=()=>{if(!exRaf)exRaf=requestAnimationFrame(exLoop)};
+const exOpen=new Set();
+const exDetail=nm=>{const e=EXI[nm];if(!e)return '';
+  const tags=[...e.p.map(m=>`<span class="mt p">${MUS[m]}</span>`),...e.s.map(m=>`<span class="mt">${MUS[m]}</span>`)].join('');
+  return `<div class="exd"><div class="exa"><svg viewBox="0 0 340 210" data-ex="${esc(nm)}" role="img" aria-label="Animation : ${esc(nm)}"></svg></div><div class="mts">${tags}</div><h5>Bien le faire</h5><ol>${e.how.map(x=>`<li>${x}</li>`).join('')}</ol><h5>Attention</h5><ul>${e.att.map(x=>`<li>${x}</li>`).join('')}</ul></div>`};
+
 const renderSport=()=>{
   const ss=sessOf(sel),t=typ(sel),key=ds(sel),st=sets[key]||{};
   const back=`<button type="button" class="back" data-v="planning">‹ Planning du ${D[dow(sel)].toLowerCase()}</button>`;
@@ -521,10 +733,12 @@ const renderSport=()=>{
   const repl=(planOf(sel)||[]).some(r=>r[2]==='spo')&&!effPlan(sel).some(r=>r[2]==='spo');
   let id=0,h=back+(repl?`<p class="repl">Ce jour-là, ta séance est remplacée par un événement. Tu peux quand même la faire à un autre moment.</p>`:'')+ss.blocks.map(([title,intro,list])=>`<div class="blk"><h3>${title}</h3>${intro?`<p>${intro}</p>`:''}${list.map(([nm,z,ns,reps,rest,cue])=>{
     const k=id++,dn=st[k]||0;
-    return `<div class="ex z-${z}${dn>=ns?' fin':''}"><h4>${nm}</h4><span class="dose">${ns} × ${reps}</span><p class="cue">${cue}</p><div class="meta"><span>${Z[z]}</span><span>Repos ${restTxt(rest)}</span><span class="sets">${Array.from({length:ns},(_,i)=>`<button type="button" class="${i<dn?'done':''}" data-k="${k}" data-i="${i}" data-r="${rest}" aria-label="Série ${i+1} de ${nm}">${i+1}</button>`).join('')}</span></div></div>`;
+    const op=exOpen.has(nm);
+    return `<div class="ex z-${z}${dn>=ns?' fin':''}${op?' open':''}"><h4>${nm}</h4><span class="dose">${ns} × ${reps}</span><p class="cue">${cue}</p>${EXI[nm]?`<button type="button" class="exb" data-exo="${esc(nm)}" aria-expanded="${op}" aria-label="${op?'Masquer':'Voir'} l’exercice en image et les conseils">${op?'−':'+'}</button>`:''}${op?exDetail(nm):''}<div class="meta"><span>${Z[z]}</span><span>Repos ${restTxt(rest)}</span><span class="sets">${Array.from({length:ns},(_,i)=>`<button type="button" class="${i<dn?'done':''}" data-k="${k}" data-i="${i}" data-r="${rest}" aria-label="Série ${i+1} de ${nm}">${i+1}</button>`).join('')}</span></div></div>`;
   }).join('')}</div>`).join('');
   const side=`<div class="panel"><h3>Échauffement · 10 min</h3><ul class="plain">${ss.warm.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="panel"><h3>Retour au calme</h3><p>${p.cool}</p></div><div class="panel"><h3>Les règles</h3><ul class="plain">${p.rules.map(r=>`<li>${r}</li>`).join('')}</ul></div><div><button type="button" class="btn" data-reset="1">Tout décocher (${n} séries)</button></div>`;
   $('v-sport').innerHTML=`<div>${h}</div><div class="aside">${side}</div>`;
+  exStart();
 };
 const renderCal=()=>{
   if(calMode==='agenda'){renderAgenda();return}
@@ -741,6 +955,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.evdel){const m=modal;dropEv(m.d,m.id);saveLocal();closeModal();render();return}
   if(b.dataset.tk){toggle(b.dataset.tk);return}
   if(b.dataset.pdf){makePDF(b.dataset.pdf==='y');return}
+  if(b.dataset.exo){const nm=b.dataset.exo;exOpen.has(nm)?exOpen.delete(nm):exOpen.add(nm);render();const f=[...document.querySelectorAll('#v-sport [data-exo]')].find(x=>x.dataset.exo===nm);if(f)f.focus({preventScroll:true});return}
   if(b.dataset.reset){delete sets[ds(sel)];stop();saveLocal();render();return}
   if(b.dataset.k){const key=ds(sel),st=sets[key]=sets[key]||{},k=b.dataset.k,i=+b.dataset.i,was=st[k]||0;st[k]=i<was?i:i+1;saveLocal();render();if(st[k]>was)start(+b.dataset.r);else stop()}
 });
