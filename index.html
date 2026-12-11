@@ -15,7 +15,7 @@
    COLOUR white ground, near-black ink, hairlines; small dots: violet, orange, pink, blue, amber; red and green for entreprise and cours
    TYPE Inter Tight for titles and numbers, Inter for text
    LAYOUT desktop: fixed sidebar, header with title and controls, content and a side panel; phone: one column, the sidebar slides in from the left */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--soft:light-dark(#f5f5f4,#19191b);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#6e6e73,#9c9ca2);--line:light-dark(#ebebeb,#27272a);--job:light-dark(#8a9198,#8f979e);--mat:light-dark(#7048e8,#9775fa);--spo:light-dark(#f76707,#ff922b);--ang:light-dark(#d6336c,#f06595);--rev:light-dark(#1c7ed6,#4dabf7);--pro:light-dark(#e09f00,#fcc419);--E:light-dark(#e03131,#ff6b6b);--C:light-dark(#2f9e44,#51cf66);--F:light-dark(#adb5bd,#6c757d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--soft:light-dark(#f5f5f4,#19191b);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#6e6e73,#9c9ca2);--line:light-dark(#ebebeb,#27272a);--job:light-dark(#8a9198,#8f979e);--mat:light-dark(#7048e8,#9775fa);--spo:light-dark(#f76707,#ff922b);--ang:light-dark(#d6336c,#f06595);--rev:light-dark(#1c7ed6,#4dabf7);--pro:light-dark(#e09f00,#fcc419);--E:light-dark(#e03131,#ff6b6b);--C:light-dark(#2f9e44,#51cf66);--F:light-dark(#adb5bd,#6c757d);--evt:light-dark(#0c8599,#3bc9db)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -202,6 +202,24 @@ button.it:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .stat{font-size:12.5px;color:var(--mut);margin:10px 0 0}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:600px){.cal{gap:5px;grid-template-columns:24px repeat(5,minmax(0,1fr))}.cell{min-height:60px;padding:8px;border-radius:10px}.cell::after{top:10px;right:9px}.cell b{font-size:15px}.cell small{font-size:11px}}
+.k-evt{--c:var(--evt)}
+.seg2{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px;margin-bottom:22px}
+.seg2 button{border:0;background:none;border-radius:8px;min-height:34px;padding:0 16px;font-weight:500;color:var(--mut);cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.evm{display:block;max-width:100%;font-style:normal;font-size:11.5px;font-weight:600;color:var(--evt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.agd{font:600 15px/1.3 Inter,sans-serif;margin:26px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.agd:first-of-type{margin-top:4px}
+.agd .tdot{font-size:13px;font-weight:500;color:var(--mut)}
+.repl{margin:0 0 20px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--evt) 9%,var(--bg));font-size:14px}
+.ef{max-width:none;margin-top:0}
+.ckl{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important;font-size:15px!important;margin-top:14px!important}
+.lf .ckl input{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--ink);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>div{display:grid;gap:6px}
+.lf input[type=date],.lf input[type=time]{appearance:none;-webkit-appearance:none}
+.panel .list .it{padding:10px 0}
+.panel .row{align-items:center;margin-top:8px}
+@media(max-width:600px){.evm{font-size:0;width:6px;height:6px;border-radius:50%;background:var(--evt);margin-top:3px}}
 </style>
 <style>
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -374,7 +392,7 @@ const typ=x=>{const s=CAL[ds(mon(x))],i=dow(x);return s&&i<5?s[i]:null};
 const FIRST=pd('2026-09-28'),LAST=pd('2027-07-30');
 const planOf=x=>{const t=typ(x),i=dow(x);return t==='E'?W.job.days[i]:t==='C'?W.lyc.days[i]:null};
 const sessOf=x=>{const t=typ(x),i=dow(x);return t==='E'?(i<4?S.mai.days[0]:null):t==='C'?S.sal.days[i]:null};
-const tasks=x=>{const p=planOf(x),t=typ(x),o=[];if(!p)return o;
+const tasks=x=>{const p=effPlan(x),t=typ(x),o=[];if(!p.length)return o;
   for(const s of p){let k=null;if(s[2]==='mat')k=s[3].startsWith('Réveil')?'eti':'ran';else if(TKC[s[2]])k=s[2];
     if(k&&!o.some(e=>e.k===k))o.push({k,at:s[0],l:k==='spo'?(t==='C'?'Salle de sport':'Sport à la maison'):k==='ang'&&t==='C'?'Anglais au dîner':k==='ran'&&t==='C'?'Ranger l’appart':TK[k]})}
   return o};
@@ -399,6 +417,55 @@ const pickIn=f=>{if(TODAY.getMonth()===f.getMonth()&&TODAY.getFullYear()===f.get
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--bg)"/></svg>';
 const done=x=>{const tk=tasks(x),c=checks[ds(x)]||{};return [tk.filter(e=>c[e.k]).length,tk.length]};
 
+const evOf=x=>((checks[ds(x)]||{}).ev||[]).slice().sort((a,b)=>(b.all?1:0)-(a.all?1:0)||T(a.a)-T(b.a));
+const ACT=new Set(['mat','spo','ang','rev','pro']);
+const effPlan=x=>{
+  const p=planOf(x)||[],ev=evOf(x);
+  if(!ev.length)return p;
+  const alls=ev.filter(e=>e.all);
+  if(alls.length)return alls.map(e=>['00:00','23:59','evt',e.t,[e.n,p.length?'Remplace toute la journée':''].filter(Boolean).join(' · '),e.id]);
+  const out=[],rep={};
+  for(const s of p){
+    const S=T(s[0]),E=T(s[1]),hits=ev.filter(e=>T(e.a)<E&&S<T(e.b));
+    if(!hits.length){out.push(s);continue}
+    if(ACT.has(s[2])||s[2]==='job'||s[2]==='lyc')for(const h of hits)(rep[h.id]=rep[h.id]||[]).push(s[2]==='job'?'entreprise':s[2]==='lyc'?'cours':s[3]);
+    if(ACT.has(s[2]))continue;
+    let pc=[[S,E]];
+    for(const h of hits){const a=T(h.a),b=T(h.b);pc=pc.flatMap(([u,v])=>{const r=[];if(u<a)r.push([u,Math.min(v,a)]);if(v>b)r.push([Math.max(u,b),v]);return r})}
+    for(const [u,v] of pc)if(v-u>=10)out.push([hm(u),hm(v),s[2],s[3],s[4]]);
+  }
+  for(const e of ev)out.push([e.a,e.b,'evt',e.t,[e.n,rep[e.id]?'Remplace : '+[...new Set(rep[e.id])].join(', '):''].filter(Boolean).join(' · '),e.id]);
+  return out.sort((u,v)=>T(u[0])-T(v[0])||(u[2]==='evt'?-1:1));
+};
+const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+let calMode='mois';
+const isAll=(a,b)=>a==='00:00'&&b==='23:59';
+const tmCell=(a,b)=>isAll(a,b)?'Journée<small>entière</small>':`${clk(a)}<small>${clk(b)}</small>`;
+const evForm=m=>{const e=m.e||{};const all=!!e.all;
+  return `<h3>${m.id?'Modifier l’événement':'Nouvel événement'}</h3><form id="evform" class="lf ef"><label for="evt">Titre</label><input id="evt" type="text" maxlength="80" autocomplete="off" value="${esc(e.t||'')}" placeholder="Rendez-vous, examen, sortie…"><label for="evd">Date</label><input id="evd" type="date" value="${esc(m.d)}"><label class="ckl"><input id="eva" type="checkbox" ${all?'checked':''}> Toute la journée</label><div class="two" id="evtimes" ${all?'hidden':''}><div><label for="evs">Début</label><input id="evs" type="time" value="${esc(e.a&&!all?e.a:'17:00')}"></div><div><label for="eve">Fin</label><input id="eve" type="time" value="${esc(e.b&&!all?e.b:'18:00')}"></div></div><label for="evn">Note (facultatif)</label><input id="evn" type="text" maxlength="120" autocomplete="off" value="${esc(e.n||'')}"><p class="merr" id="everr"></p><div class="row end">${m.id?'<button type="button" class="btn dan" data-evdel="1">Supprimer</button>':''}<button type="button" class="btn" data-m="cancel">Annuler</button><button type="submit" class="btn pri">Enregistrer</button></div></form><p class="stat">Un événement remplace ce qui était prévu sur son créneau : sport, anglais, révisions… Le reste de la journée ne bouge pas.</p>`};
+const dropEv=(d,id)=>{const c={...(checks[d]||{})};c.ev=(c.ev||[]).filter(e=>e.id!==id);if(!c.ev.length)delete c.ev;checks[d]=c;pushCheck(d)};
+const saveEv=()=>{
+  const t=$('evt').value.trim(),d=$('evd').value,all=$('eva').checked,a=all?'00:00':$('evs').value,b=all?'23:59':$('eve').value,n=$('evn').value.trim();
+  const err=!t?'Écris un titre.':!/^\d{4}-\d\d-\d\d$/.test(d)?'Choisis une date.':!all&&(!a||!b)?'Indique le début et la fin.':!all&&T(b)<=T(a)?'La fin doit être après le début.':'';
+  if(err){$('everr').textContent=err;return}
+  const m=modal,id=m.id||newId();
+  if(m.id)dropEv(m.d,m.id);
+  const c={...(checks[d]||{})};c.ev=[...(c.ev||[]),{id,t,a,b,all,n}];checks[d]=c;saveLocal();pushCheck(d);
+  const x=pd(d);if(dow(x)<5&&x>=FIRST&&x<=LAST){sel=x;if(view==='calendrier'&&calMode==='mois')calM=new Date(x.getFullYear(),x.getMonth(),1)}
+  closeModal();render();
+};
+const allEvents=()=>{const o=[];for(const d in checks)for(const e of (checks[d].ev||[]))o.push({...e,d});return o.sort((u,v)=>u.d.localeCompare(v.d)||(v.all?1:0)-(u.all?1:0)||T(u.a)-T(v.a))};
+const evRows=(x,list)=>list.map(r=>`<li><button type="button" class="it k-evt" data-evedit="${esc(r[5])}" data-d="${ds(x)}"><span class="tm">${tmCell(r[0],r[1])}</span><span class="sw"></span><span class="tx"><b>${esc(r[3])}</b><small>${esc(r[4]||(isAll(r[0],r[1])?'Toute la journée':dur(T(r[1])-T(r[0]))))}</small></span></button></li>`).join('');
+const renderAgenda=()=>{
+  const today=ds(TODAY),evs=allEvents(),up=evs.filter(e=>e.d>=today),past=evs.length-up.length;
+  let h=`<div class="seg2" role="group" aria-label="Affichage"><button type="button" data-calmode="mois" aria-pressed="false">Mois</button><button type="button" data-calmode="agenda" aria-pressed="true">Agenda</button></div><div class="tools"><button type="button" class="btn pri" data-evnew="${ds(sel)}">+ Nouvel événement</button></div>`;
+  if(!up.length)h+=`<p class="empty">Aucun événement à venir. Ajoute un rendez-vous, un examen ou une sortie : il prendra la place de ce qui était prévu sur ce créneau.</p>`;
+  else{let cur='';for(const e of up){const x=pd(e.d);if(e.d!==cur){if(cur)h+='</ul>';cur=e.d;const q=dow(x)<5?typ(x):null;h+=`<h3 class="agd">${cap(['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][x.getDay()].toLowerCase())} ${x.getDate()} ${MO[x.getMonth()]}${x.getFullYear()!==TODAY.getFullYear()?' '+x.getFullYear():''}${q?` <span class="tdot t-${q}">${TS[q]}</span>`:''}</h3><ul class="list">`}
+      const row=effPlan(x).find(r=>r[2]==='evt'&&r[5]===e.id)||[e.a,e.b,'evt',e.t,e.n,e.id];h+=evRows(x,[row])}h+='</ul>'}
+  if(past)h+=`<p class="note">${past} événement${past>1?'s':''} passé${past>1?'s':''} : retrouve-les dans la vue Mois.</p>`;
+  const s=`<div class="panel"><h3>Comment ça marche</h3><p>Un événement remplace ce qui était prévu sur son créneau. Par exemple, un rendez-vous de 18h à 19h30 enlève ta séance de sport : dans ton planning, tu verras ton rendez-vous à la place.</p><p>Coche « Toute la journée » pour une journée entière : vacances, maladie, sortie.</p></div>`;
+  $('v-calendrier').innerHTML=`<div>${h}</div><div class="aside">${s}</div>`;
+};
 const chkPanel=(x,title)=>{
   const tk=tasks(x),c=checks[ds(x)]||{},t=typ(x),[n,m]=done(x);
   let h=`<div class="panel"><h3>${esc(title)}</h3>`;
@@ -410,9 +477,10 @@ const renderTop=()=>{
   for(const b of document.querySelectorAll('.side nav [data-v]'))if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   $('acct').innerHTML=session?`${esc(session.user.email||'')}<button type="button" data-logout="1">Se déconnecter</button>`:'';
   const dv=view==='documents',cal=view==='calendrier';
-  $('ctrl').hidden=dv;$('days').hidden=dv||cal;
+  $('ctrl').hidden=dv||(cal&&calMode==='agenda');$('days').hidden=dv||cal;
   let t='',s='';
   if(dv){t='Documents';s=esc('Tes cours, tes factures, tous tes papiers.')}
+  else if(cal&&calMode==='agenda'){t='Agenda';s='Tes événements à venir'}
   else if(cal){t=cap(MO[calM.getMonth()])+' '+calM.getFullYear();s='Calendrier d’alternance';
     $('prev').disabled=calM<=new Date(2026,8,1);$('next').disabled=calM>=new Date(2027,6,1);
     $('todayb').hidden=ds(sel)===ds(startDay())&&calM.getMonth()===sel.getMonth()}
@@ -424,26 +492,28 @@ const renderTop=()=>{
   $('vt').textContent=t;$('vs').innerHTML=s;document.title=(dv||cal?t:VIEWS[view])+' · AB.OS';
 };
 const renderPlanning=()=>{
-  const p=planOf(sel),t=typ(sel),ss=sessOf(sel),m=mon(sel);
+  const p=effPlan(sel),t=typ(sel),ss=sessOf(sel),m=mon(sel);
   let a='';
-  if(!p)a=`<p class="empty">${t==='F'?'Jour férié : pas d’entreprise ni de cours. Journée libre.':'Ce jour n’est pas dans ton calendrier d’alternance.'}</p>`;
+  if(!p.length)a=`<p class="empty">${t==='F'?'Jour férié : pas d’entreprise ni de cours. Journée libre.':'Ce jour n’est pas dans ton calendrier d’alternance.'}</p>`;
   else{
-    a='<ol class="list">'+p.map(([x,y,k,ti,dt])=>{
+    a='<ol class="list">'+p.map(([x,y,k,ti,dt,eid])=>{
+      if(k==='evt')return evRows(sel,[[x,y,k,ti,dt,eid]]);
       const soft=k==='rep'||k==='lib',on=isT(sel)&&nowM>=T(x)&&nowM<T(y),sp=k==='spo'&&ss;
       const det=[dur(T(y)-T(x)),sp?ss.t:dt].filter(Boolean).join(' · ');
       const inner=`<span class="tm">${clk(x)}<small>${clk(y)}</small></span><span class="sw"></span><span class="tx"><b>${ti}${on?'<span class="now">Maintenant</span>':''}</b><small>${det}</small></span>${sp?'<span class="go">Voir la séance ›</span>':''}`;
       return `<li>${sp?`<button type="button" class="it k-${k}${on?' on':''}" data-v="sport">${inner}</button>`:`<div class="it k-${k}${soft?' soft':''}${on?' on':''}">${inner}</div>`}</li>`}).join('')+'</ol>';
-    a+=`<p class="note">${t==='C'?'Cours repris de ta semaine 50. Si ton emploi du temps change, envoie-le-moi.':'Départ de chez toi à 7h30.'}</p>`;
+    if(planOf(sel))a+=`<p class="note">${t==='C'?'Cours repris de ta semaine 50. Si ton emploi du temps change, envoie-le-moi.':'Départ de chez toi à 7h30.'}</p>`;
   }
   let w=`<div class="panel"><h3>La semaine</h3><ul class="wk">${[0,1,2,3,4].map(i=>{const x=add(m,i),q=typ(x),[n,mm]=done(x);return `<li><button type="button" data-day="${ds(x)}" aria-current="${ds(x)===ds(sel)}"><b>${DS[i]} ${x.getDate()}</b><span class="tdot t-${q||'F'}">${q?TS[q]:'—'}</span><em>${mm?n+'/'+mm:''}</em></button></li>`}).join('')}</ul></div>`;
-  $('v-planning').innerHTML=`<div>${a}</div><div class="aside">${chkPanel(sel,isT(sel)?'À cocher aujourd’hui':'À cocher ce jour-là')}${w}</div>`;
+  $('v-planning').innerHTML=`<div>${a}</div><div class="aside">${chkPanel(sel,isT(sel)?'À cocher aujourd’hui':'À cocher ce jour-là')}${w}<div><button type="button" class="btn" data-evnew="${ds(sel)}">+ Ajouter un événement ce jour-là</button></div></div>`;
 };
 const renderSport=()=>{
   const ss=sessOf(sel),t=typ(sel),key=ds(sel),st=sets[key]||{};
   const back=`<button type="button" class="back" data-v="planning">‹ Planning du ${D[dow(sel)].toLowerCase()}</button>`;
   if(!ss){$('v-sport').innerHTML=`<div>${back}<p class="empty">${t==='F'?'Jour férié : pas de séance prévue.':t==='E'?'Pas de séance le vendredi en semaine entreprise.':'Pas de séance ce jour-là.'}</p></div><div></div>`;return}
   const p=t==='E'?S.mai:S.sal;let n=0;for(const[,,l]of ss.blocks)for(const e of l)n+=e[2];
-  let id=0,h=back+ss.blocks.map(([title,intro,list])=>`<div class="blk"><h3>${title}</h3>${intro?`<p>${intro}</p>`:''}${list.map(([nm,z,ns,reps,rest,cue])=>{
+  const repl=(planOf(sel)||[]).some(r=>r[2]==='spo')&&!effPlan(sel).some(r=>r[2]==='spo');
+  let id=0,h=back+(repl?`<p class="repl">Ce jour-là, ta séance est remplacée par un événement. Tu peux quand même la faire à un autre moment.</p>`:'')+ss.blocks.map(([title,intro,list])=>`<div class="blk"><h3>${title}</h3>${intro?`<p>${intro}</p>`:''}${list.map(([nm,z,ns,reps,rest,cue])=>{
     const k=id++,dn=st[k]||0;
     return `<div class="ex z-${z}${dn>=ns?' fin':''}"><h4>${nm}</h4><span class="dose">${ns} × ${reps}</span><p class="cue">${cue}</p><div class="meta"><span>${Z[z]}</span><span>Repos ${restTxt(rest)}</span><span class="sets">${Array.from({length:ns},(_,i)=>`<button type="button" class="${i<dn?'done':''}" data-k="${k}" data-i="${i}" data-r="${rest}" aria-label="Série ${i+1} de ${nm}">${i+1}</button>`).join('')}</span></div></div>`;
   }).join('')}</div>`).join('');
@@ -451,19 +521,21 @@ const renderSport=()=>{
   $('v-sport').innerHTML=`<div>${h}</div><div class="aside">${side}</div>`;
 };
 const renderCal=()=>{
+  if(calMode==='agenda'){renderAgenda();return}
   const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
-  let h='<div class="cal"><span></span>'+DS.map(d=>`<span class="ch">${d}</span>`).join('');
+  let h='<div class="seg2" role="group" aria-label="Affichage"><button type="button" data-calmode="mois" aria-pressed="true">Mois</button><button type="button" data-calmode="agenda" aria-pressed="false">Agenda</button></div><div class="cal"><span></span>'+DS.map(d=>`<span class="ch">${d}</span>`).join('');
   for(let w=mon(first);w<=last;w=add(w,7)){
     let row='',any=false;
     for(let i=0;i<5;i++){const x=add(w,i);
       if(x.getMonth()!==m){row+='<span class="cell blank"></span>';continue}
-      any=true;const t=typ(x),[n,mm]=done(x);
-      if(!t){row+=`<span class="cell out"><b>${x.getDate()}</b></span>`;continue}
-      row+=`<button type="button" class="cell t-${t}${mm&&n===mm?' ok':''}${isT(x)?' td':''}${ds(x)===ds(sel)?' sel':''}" data-cal="${ds(x)}" aria-label="${dlong(x)}, ${TS[t]}${mm?', '+n+' sur '+mm+' fait':''}"><b>${x.getDate()}</b><small>${mm?(n===mm?'Fait':n+'/'+mm):TS[t]}</small></button>`}
+      any=true;const t=typ(x),[n,mm]=done(x),ev=evOf(x),em=ev.length?`<em class="evm">${esc(ev[0].t)}${ev.length>1?' +'+(ev.length-1):''}</em>`:'';
+      if(!t){row+=ev.length?`<button type="button" class="cell out" data-cal="${ds(x)}"><b>${x.getDate()}</b>${em}</button>`:`<span class="cell out"><b>${x.getDate()}</b></span>`;continue}
+      row+=`<button type="button" class="cell t-${t}${mm&&n===mm?' ok':''}${isT(x)?' td':''}${ds(x)===ds(sel)?' sel':''}" data-cal="${ds(x)}" aria-label="${dlong(x)}, ${TS[t]}${mm?', '+n+' sur '+mm+' fait':''}"><b>${x.getDate()}</b>${em}<small>${mm?(n===mm?'Fait':n+'/'+mm):TS[t]}</small></button>`}
     if(any)h+=`<span class="wn">S${pad(isoW(w))}</span>`+row;
   }
   h+='</div><div class="legend"><span class="tdot t-E">Entreprise</span><span class="tdot t-C">Cours</span><span class="tdot t-F">Férié</span></div>';
-  let s=chkPanel(sel,dlong(sel))+`<div class="panel" style="padding-top:12px"><button type="button" class="lnk" data-v="planning">Voir le planning de ce jour ›</button></div>`;
+  const dev=effPlan(sel).filter(r=>r[2]==='evt');
+  let s=chkPanel(sel,dlong(sel))+`<div class="panel"><h3>Événements</h3>${dev.length?`<ul class="list">${evRows(sel,dev)}</ul>`:'<p>Aucun événement ce jour-là.</p>'}<div class="row"><button type="button" class="btn" data-evnew="${ds(sel)}">+ Ajouter</button><button type="button" class="lnk" data-v="planning">Voir le planning ›</button></div></div>`;
   if(dl||standalone)s+=`<div class="panel"><h3>Imprimer</h3><p>Une fiche par mois : une ligne par jour, une case par chose à faire, déjà cochée si tu l’as validée.</p><div class="row"><button type="button" class="btn" data-pdf="m" ${busy?'disabled':''}>PDF de ${MO[m]}</button><button type="button" class="btn" data-pdf="y" ${busy?'disabled':''}>Toute l’année</button></div>${msg?`<p class="stat">${esc(msg)}</p>`:''}</div>`;
   $('v-calendrier').innerHTML=`<div>${h}</div><div class="aside">${s}</div>`;
 };
@@ -591,6 +663,7 @@ const renderModal=()=>{
     const rows=[];const walk=(pid,dep)=>{for(const f of kids(pid)){if(isF&&(f.id===it.id||under(f.id,it.id)))continue;rows.push([f,dep]);walk(f.id,dep+1)}};walk(null,0);
     const curP=isF?(it.parent_id||null):(it.folder_id||null);
     h+=`<h3>Déplacer « ${esc(it.name)} »</h3><div class="mlist tree"><button type="button" class="mi${curP===null?' here':''}" data-dest="">${icoF}<span>Mes documents</span></button>${rows.map(([f,dep])=>`<button type="button" class="mi${curP===f.id?' here':''}" data-dest="${esc(f.id)}" style="padding-left:${14+dep*18}px">${icoF}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="row end"><button type="button" class="btn" data-m="cancel">Annuler</button></div>`}
+  else if(modal.k==='ev')h+=evForm(modal);
   el.innerHTML=h+'</div>';
 };
 const modalAct=async a=>{
@@ -655,13 +728,19 @@ document.addEventListener('click',e=>{
   if(b.id==='prev'||b.id==='next'){const s=b.id==='next'?1:-1;stop();
     if(view==='calendrier'){calM=new Date(calM.getFullYear(),calM.getMonth()+s,1);sel=pickIn(calM)}else sel=clampD(add(sel,7*s));render();return}
   if(b.dataset.day){sel=pd(b.dataset.day);stop();render();return}
-  if(b.dataset.cal){sel=pd(b.dataset.cal);render();return}
+  if(b.dataset.cal){const x=pd(b.dataset.cal);if(dow(x)<5)sel=x;render();return}
+  if(b.dataset.calmode){calMode=b.dataset.calmode;render();return}
+  if(b.dataset.evnew){openModal({k:'ev',d:b.dataset.evnew});return}
+  if(b.dataset.evedit){const e=((checks[b.dataset.d]||{}).ev||[]).find(z=>z.id===b.dataset.evedit);if(e)openModal({k:'ev',d:b.dataset.d,id:e.id,e});return}
+  if(b.dataset.evdel){const m=modal;dropEv(m.d,m.id);saveLocal();closeModal();render();return}
   if(b.dataset.tk){toggle(b.dataset.tk);return}
   if(b.dataset.pdf){makePDF(b.dataset.pdf==='y');return}
   if(b.dataset.reset){delete sets[ds(sel)];stop();saveLocal();render();return}
   if(b.dataset.k){const key=ds(sel),st=sets[key]=sets[key]||{},k=b.dataset.k,i=+b.dataset.i,was=st[k]||0;st[k]=i<was?i:i+1;saveLocal();render();if(st[k]>was)start(+b.dataset.r);else stop()}
 });
 $('tskip').addEventListener('click',stop);
+document.addEventListener('submit',e=>{if(e.target.id==='evform'){e.preventDefault();saveEv()}});
+document.addEventListener('change',e=>{if(e.target.id==='eva')$('evtimes').hidden=e.target.checked});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(modal)closeModal();else drw(false)});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==view){view=v;render()}});
 render();
