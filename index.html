@@ -125,7 +125,7 @@ h1{font-weight:600;font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spac
       <button class="ib" id="next" type="button" aria-label="Suivant">›</button>
     </div>
   </div>
-  <div class="htxt"><h1 id="vt">Planning</h1><p class="vs" id="vs"></p></div>
+  <div class="htxt"><button type="button" class="back hback" id="hback" data-v="calendrier" hidden></button><h1 id="vt">Planning</h1><p class="vs" id="vs"></p></div>
   <div class="days" id="days" role="group" aria-label="Jour"></div>
 </header>
 
@@ -169,6 +169,7 @@ button.it:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 <style>
 .back{border:0;background:none;color:var(--mut);cursor:pointer;padding:0 0 18px;font-weight:500}
 .back:hover{color:var(--ink)}
+.hback{display:block;padding:0 0 8px;font-size:15px}
 .blk{margin:0 0 34px}
 .blk>h3{font:600 13px/1.3 Inter,sans-serif;color:var(--mut);margin:0 0 4px}
 .blk>p{margin:0 0 6px;color:var(--mut);font-size:14px}
@@ -456,7 +457,7 @@ const now=new Date(),TODAY=new Date(now.getFullYear(),now.getMonth(),now.getDate
 const clampD=x=>x<FIRST?FIRST:x>LAST?LAST:x;
 const startDay=()=>{let x=TODAY;if(dow(x)>4)x=add(mon(x),7);return clampD(x)};
 const VIEWS={planning:'Planning',sport:'Sport',calendrier:'Calendrier',documents:'Documents'};
-let view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'planning',sel=startDay(),calM=new Date(sel.getFullYear(),sel.getMonth(),1);
+let fromCal=false,view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'planning',sel=startDay(),calM=new Date(sel.getFullYear(),sel.getMonth(),1);
 let checks={},sets={},left=0,iv=null,sync='local',dl=null,busy=false,msg='';
 try{checks=JSON.parse(localStorage.getItem('ms-checks')||'{}')||{};sets=JSON.parse(localStorage.getItem('ms-sets')||'{}')||{}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('ms-checks',JSON.stringify(checks));localStorage.setItem('ms-sets',JSON.stringify(sets))}catch(e){}};
@@ -526,6 +527,7 @@ const chkPanel=(x,title)=>{
   return h+`<p class="stat">${sync==='supa'?'Enregistré en ligne, sur tous tes appareils.':sync==='err'?'Pas pu enregistrer en ligne : gardé sur cet appareil.':SUPA_URL&&!session?'Gardé sur cet appareil. Connecte-toi dans Documents pour le retrouver partout.':'Gardé sur cet appareil.'}</p></div>`;
 };
 const renderTop=()=>{
+  const hb=$('hback');hb.hidden=!(view==='planning'&&fromCal);if(!hb.hidden)hb.textContent='‹ Calendrier de '+MO[sel.getMonth()];
   for(const b of document.querySelectorAll('.side nav [data-v]'))if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   $('acct').innerHTML=session?`${esc(session.user.email||'')}<button type="button" data-logout="1">Se déconnecter</button>`:'';
   const dv=view==='documents',cal=view==='calendrier';
@@ -794,7 +796,7 @@ const render=()=>{
   renderTop();
   if(view==='planning')renderPlanning();else if(view==='sport')renderSport();else if(view==='documents')renderDocs();else renderCal();
 };
-const go=v=>{view=v;stop();try{if(location.hash!=='#'+v)location.hash=v}catch(e){}if(v==='calendrier')calM=new Date(sel.getFullYear(),sel.getMonth(),1);drw(false);render();scrollTo(0,0)};
+const go=v=>{if(v==='calendrier'||v==='documents')fromCal=false;view=v;stop();try{if(location.hash!=='#'+v)location.hash=v}catch(e){}if(v==='calendrier')calM=new Date(sel.getFullYear(),sel.getMonth(),1);drw(false);render();scrollTo(0,0)};
 const drw=o=>{document.body.classList.toggle('menu',o);$('burger').setAttribute('aria-expanded',o);if(o)setTimeout(()=>document.querySelector('.side nav button').focus(),60)};
 const stop=()=>{clearInterval(iv);iv=null;$('timer').classList.remove('on')};
 const start=r=>{stop();left=r;$('tleft').textContent=mmss(left);$('timer').classList.add('on');iv=setInterval(()=>{left--;if(left<=0){stop();return}$('tleft').textContent=mmss(left)},1000)};
@@ -1094,12 +1096,12 @@ document.addEventListener('click',e=>{
   if(b.dataset.open!==undefined||b.dataset.act||b.dataset.more||b.dataset.m||b.dataset.dest!==undefined||b.dataset.logout){docsClick(b);return}
   if(b.dataset.close){drw(false);return}
   if(b.id==='burger'){drw(!document.body.classList.contains('menu'));return}
-  if(b.dataset.v){go(b.dataset.v);return}
+  if(b.dataset.v){if(b.closest('.side'))fromCal=false;go(b.dataset.v);return}
   if(b.id==='todayb'){sel=startDay();calM=new Date(sel.getFullYear(),sel.getMonth(),1);stop();render();return}
   if(b.id==='prev'||b.id==='next'){const s=b.id==='next'?1:-1;stop();
     if(view==='calendrier'){calM=new Date(calM.getFullYear(),calM.getMonth()+s,1);sel=pickIn(calM)}else sel=clampD(add(sel,7*s));render();return}
   if(b.dataset.day){sel=pd(b.dataset.day);stop();render();return}
-  if(b.dataset.cal){const x=pd(b.dataset.cal);if(dow(x)<5)sel=x;render();openModal({k:'ev',d:b.dataset.cal});return}
+  if(b.dataset.cal){const x=pd(b.dataset.cal);if(dow(x)<5){sel=x;fromCal=true;go('planning')}else openModal({k:'ev',d:b.dataset.cal});return}
   if(b.dataset.calmode){calMode=b.dataset.calmode;render();return}
   if(b.dataset.evnew){openModal({k:'ev',d:b.dataset.evnew});return}
   if(b.dataset.evedit){const e=((checks[b.dataset.d]||{}).ev||[]).find(z=>z.id===b.dataset.evedit);if(e)openModal({k:'ev',d:b.dataset.d,id:e.id,e});return}
